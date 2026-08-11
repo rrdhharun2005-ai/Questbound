@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "npm",
+      "script": "start",
+      "path": "codex-backend",
+      "problemMatcher": [],
+      "label": "npm: start backend",
+      "detail": "Starts the Codex Dark Fantasy Backend Server",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "type": "shell",
+      "command": "npm install",
+      "options": {
+        "cwd": "${workspaceFolder}/codex-backend"
+      },
+      "problemMatcher": [],
+      "label": "npm: install dependencies",
+      "detail": "Installs backend packages"
+    }
+  ]
+}

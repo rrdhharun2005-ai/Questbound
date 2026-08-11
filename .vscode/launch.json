@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "✦ Launch Codex Backend (F5)",
+      "skipFiles": ["<node_internals>/**"],
+      "program": "${workspaceFolder}/codex-backend/src/index.js",
+      "cwd": "${workspaceFolder}/codex-backend",
+      "restart": true,
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen"
+    }
+  ]
+}

@@ -1,0 +1,2799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CODEX — Dark Fantasy Academic & Life RPG Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#08060d;
+    --abyss:#0e0a17;
+    --ink:#140f21;
+    --ink-2:#1c162e;
+    --ink-3:#261f3d;
+    --hairline:#3d325a;
+    --hairline-gold:#856226;
+    --parchment:#f3ecdb;
+    --parchment-dim:#c8bfab;
+    --muted:#998dae;
+    --muted-dim:#6b6082;
+    --gold:#e2aa46;
+    --gold-bright:#fce082;
+    --gold-soft:#966f28;
+    --gold-glow:rgba(226,170,70,0.22);
+    
+    /* Stats & Element Affinities */
+    --int:#4f8bf9;
+    --int-glow:rgba(79,139,249,0.25);
+    --str:#f04848;
+    --str-glow:rgba(240,72,72,0.25);
+    --agi:#10b981;
+    --agi-glow:rgba(16,185,129,0.25);
+    --res:#a855f7;
+    --res-glow:rgba(168,85,247,0.25);
+    --dex:#f59e0b;
+    --dex-glow:rgba(245,158,11,0.25);
+    
+    /* Danger, Quizzes & Urgency */
+    --urgent:#ef4444;
+    --quiz-color:#f43f5e;
+    --impending:#f97316;
+    --ontrack:#10b981;
+    
+    --radius:4px;
+    --disp-dec:'Cinzel Decorative', serif;
+    --disp:'Cinzel', serif;
+    --body:'Manrope', sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(79,139,249,0.12), transparent),
+      radial-gradient(ellipse 800px 600px at 100% 10%, rgba(168,85,247,0.10), transparent),
+      radial-gradient(ellipse 700px 500px at 50% 90%, rgba(226,170,70,0.06), transparent),
+      var(--void);
+    color:var(--parchment);
+    font-family:var(--body);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* Atmospheric Dust & Rune Canvas */
+  #ambient-canvas{
+    position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; opacity:0.6;
+  }
+
+  a{color:inherit; text-decoration:none;}
+  button{font-family:inherit; cursor:pointer;}
+  ::selection{background:var(--gold); color:#120c04;}
+  ::-webkit-scrollbar{width:7px; height:7px;}
+  ::-webkit-scrollbar-track{background:var(--void);}
+  ::-webkit-scrollbar-thumb{background:var(--hairline); border-radius:4px;}
+  ::-webkit-scrollbar-thumb:hover{background:var(--gold-soft);}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+  .view{display:none; position:relative; z-index:1;}
+  .view.active{display:block;}
+
+  /* ---------- Dark Fantasy Frame & Gothic Brackets ---------- */
+  .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--gold); display:flex; align-items:center; gap:8px; font-weight:700;
+  }
+  .eyebrow::before{content:""; width:18px; height:1px; background:linear-gradient(90deg, transparent, var(--gold));}
+  .eyebrow::after{content:"✦"; font-size:8px; opacity:0.8;}
+
+  .frame{
+    position:relative; background:linear-gradient(180deg, var(--ink) 0%, var(--abyss) 100%);
+    border:1px solid var(--hairline); border-radius:var(--radius);
+    box-shadow:0 10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .frame::before,.frame::after{
+    content:""; position:absolute; width:14px; height:14px; border-color:var(--gold); border-style:solid;
+    opacity:.9; pointer-events:none; transition:all .2s ease;
+  }
+  .frame::before{top:-1px; left:-1px; border-width:2px 0 0 2px;}
+  .frame::after{bottom:-1px; right:-1px; border-width:0 2px 2px 0;}
+  .frame:hover::before, .frame:hover::after{border-color:var(--gold-bright); width:18px; height:18px;}
+
+  .frame-gold{
+    border-color:var(--hairline-gold);
+    background:linear-gradient(180deg, #1d1624 0%, #120d1c 100%);
+    box-shadow:0 12px 36px rgba(0,0,0,0.6), 0 0 20px rgba(226,170,70,0.08);
+  }
+
+  .btn{
+    font-family:var(--disp); font-weight:700; font-size:13px; letter-spacing:.08em; text-transform:uppercase;
+    padding:11px 20px; border-radius:2px; border:1px solid transparent;
+    transition:all .18s cubic-bezier(0.4, 0, 0.2, 1);
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    position:relative; overflow:hidden;
+  }
+  .btn:active{transform:translateY(1px) scale(0.99);}
+  .btn-gold{
+    background:linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 60%, var(--gold-soft) 100%);
+    color:#140e04; box-shadow:0 4px 18px rgba(226,170,70,0.3); border-color:#fff3b8;
+  }
+  .btn-gold:hover{
+    background:linear-gradient(135deg, #fff2aa 0%, #f0bd5a 60%, #b8862f 100%);
+    box-shadow:0 6px 24px rgba(226,170,70,0.45); transform:translateY(-1px);
+  }
+  .btn-ghost{
+    background:rgba(20,15,33,0.6); color:var(--parchment); border-color:var(--hairline);
+    backdrop-filter:blur(6px);
+  }
+  .btn-ghost:hover{border-color:var(--gold); color:var(--gold-bright); background:var(--ink-2); box-shadow:0 0 14px var(--gold-glow);}
+  .btn-danger{
+    background:linear-gradient(135deg, #ef4444 0%, #991b1b 100%); color:#fff; border-color:#fca5a5;
+  }
+  .btn-danger:hover{box-shadow:0 0 16px rgba(239,68,68,0.4);}
+  .btn-quiz{
+    background:linear-gradient(135deg, #f43f5e 0%, #881337 100%); color:#fff; border-color:#fda4af;
+  }
+  .btn-block{width:100%; display:flex;}
+  .btn-sm{padding:7px 14px; font-size:11px; letter-spacing:.06em;}
+
+  .field{margin-bottom:16px;}
+  .field label{
+    display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-bottom:7px;
+    letter-spacing:.05em; font-family:var(--mono); text-transform:uppercase;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--void); border:1px solid var(--hairline); color:var(--parchment);
+    padding:11px 13px; font-family:var(--body); font-size:13.5px; border-radius:2px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    border-color:var(--gold); box-shadow:0 0 12px var(--gold-glow); outline:none;
+  }
+  .field input::placeholder, .field textarea::placeholder{color:var(--muted-dim);}
+
+  .chip{
+    display:inline-flex; align-items:center; gap:8px; padding:8px 15px; border:1px solid var(--hairline);
+    border-radius:2px; font-size:12.5px; color:var(--muted); cursor:pointer; user-select:none; transition:all .15s;
+    background:var(--ink); font-family:var(--disp); letter-spacing:.04em;
+  }
+  .chip:hover{border-color:var(--gold-soft); color:var(--parchment); transform:translateY(-1px);}
+  .chip.selected{
+    border-color:var(--gold); color:var(--gold-bright); background:rgba(226,170,70,0.12);
+    box-shadow:0 0 14px rgba(226,170,70,0.15);
+  }
+
+  .badge{
+    font-family:var(--mono); font-size:10px; letter-spacing:.08em; padding:3px 8px; border-radius:2px;
+    text-transform:uppercase; font-weight:700; display:inline-flex; align-items:center; gap:4px;
+  }
+  .badge-urgent{background:rgba(239,68,68,0.18); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); animation:pulseGlow 2s infinite;}
+  .badge-quiz{background:rgba(244,63,94,0.22); color:#fda4af; border:1px solid rgba(244,63,94,0.5); font-weight:800; animation:pulseGlow 2s infinite;}
+  .badge-impending{background:rgba(249,115,22,0.18); color:#fdba74; border:1px solid rgba(249,115,22,0.4);}
+  .badge-ontrack{background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.4);}
+  .badge-gold{background:rgba(226,170,70,0.18); color:var(--gold-bright); border:1px solid var(--gold-soft);}
+
+  @keyframes pulseGlow{
+    0%, 100%{box-shadow:0 0 4px rgba(239,68,68,0.2);}
+    50%{box-shadow:0 0 12px rgba(239,68,68,0.5);}
+  }
+
+  .xpbar{height:9px; background:var(--void); border:1px solid var(--hairline); border-radius:3px; overflow:hidden; position:relative;}
+  .xpbar-fill{
+    height:100%; background:linear-gradient(90deg, #966f28, var(--gold), var(--gold-bright));
+    box-shadow:0 0 10px rgba(226,170,70,0.5); transition:width .6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  h1,h2,h3,.font-disp{font-family:var(--disp); letter-spacing:.04em;}
+  h1{font-weight:700;}
+
+  /* ============ AUTH & NOVICE ONBOARDING ============ */
+  .auth-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px;}
+  .auth-card{width:100%; max-width:440px; padding:44px 38px;}
+  .sigil{width:64px; height:64px; margin:0 auto 16px; filter:drop-shadow(0 0 12px var(--gold-glow)); cursor:pointer;}
+  .brand-title{text-align:center; font-size:32px; font-weight:900; letter-spacing:.16em; font-family:var(--disp); color:var(--gold-bright); text-shadow:0 0 20px rgba(226,170,70,0.3);}
+  .brand-tag{text-align:center; font-size:13px; color:var(--muted); margin-bottom:30px; font-style:italic; letter-spacing:.03em;}
+  .auth-switch{text-align:center; margin-top:22px; font-size:12.5px; color:var(--muted);}
+  .auth-switch button{background:none; border:none; color:var(--gold); font-weight:700; font-size:12.5px; cursor:pointer;}
+  .auth-switch button:hover{text-decoration:underline; color:var(--gold-bright);}
+  .divider-text{text-align:center; color:var(--muted-dim); font-size:11px; letter-spacing:.14em; margin:22px 0; text-transform:uppercase; position:relative; font-family:var(--mono);}
+  .divider-text::before,.divider-text::after{content:""; position:absolute; top:50%; width:34%; height:1px; background:var(--hairline);}
+  .divider-text::before{left:0;} .divider-text::after{right:0;}
+
+  .onboard-wrap{min-height:100vh; padding:48px 24px 80px; display:flex; justify-content:center; align-items:center;}
+  .onboard-inner{width:100%; max-width:680px;}
+  .onboard-title{font-size:30px; text-align:center; margin-bottom:12px; color:var(--gold-bright);}
+  .onboard-sub{text-align:center; color:var(--muted); font-size:14px; margin-bottom:34px; line-height:1.6;}
+  .novice-manifesto{
+    padding:24px; border:1px solid var(--hairline-gold); background:rgba(226,170,70,0.04);
+    border-radius:var(--radius); margin-bottom:28px; line-height:1.6; font-size:13.5px;
+  }
+  .novice-stat-preview{
+    display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:20px 0; text-align:center;
+  }
+  @media(max-width:540px){.novice-stat-preview{grid-template-columns:repeat(3, 1fr);}}
+  .nsp-box{background:var(--ink-3); padding:10px; border-radius:2px; border:1px solid var(--hairline);}
+  .nsp-box b{font-family:var(--disp); font-size:16px; color:var(--gold-bright); display:block;}
+  .nsp-box span{font-size:10px; font-family:var(--mono); color:var(--muted); text-transform:uppercase;}
+
+  /* ============ APP SHELL ============ */
+  #app-shell{display:none;}
+  #app-shell.active{display:flex; min-height:100vh;}
+  .sidebar{
+    width:80px; background:linear-gradient(180deg, var(--ink) 0%, var(--void) 100%);
+    border-right:1px solid var(--hairline); flex-shrink:0;
+    display:flex; flex-direction:column; align-items:center; padding:22px 0; gap:6px;
+    z-index:20; position:sticky; top:0; height:100vh;
+  }
+  .sidebar .sigil{width:38px; height:38px; margin-bottom:20px; cursor:pointer;}
+  .navbtn{
+    width:50px; height:50px; border-radius:var(--radius); background:none; border:1px solid transparent; color:var(--muted);
+    display:flex; align-items:center; justify-content:center; transition:all .18s; position:relative;
+  }
+  .navbtn svg{width:22px; height:22px;}
+  .navbtn:hover{color:var(--gold-bright); background:var(--ink-2); border-color:var(--hairline);}
+  .navbtn.active{
+    color:var(--gold-bright); border-color:var(--gold-soft); background:var(--ink-3);
+    box-shadow:0 0 14px rgba(226,170,70,0.15);
+  }
+  .navbtn.active::before{
+    content:""; position:absolute; left:-23px; top:50%; transform:translateY(-50%);
+    width:4px; height:24px; background:var(--gold); border-radius:2px; box-shadow:0 0 10px var(--gold);
+  }
+  .navbtn .tip{
+    position:absolute; left:66px; background:var(--ink-3); border:1px solid var(--hairline); padding:6px 12px;
+    border-radius:2px; font-size:12px; font-family:var(--disp); letter-spacing:.05em; color:var(--parchment);
+    white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; z-index:30;
+    box-shadow:0 8px 24px rgba(0,0,0,0.6);
+  }
+  .navbtn:hover .tip{opacity:1;}
+  .sidebar-bottom{margin-top:auto; display:flex; flex-direction:column; gap:6px;}
+
+  .main-col{flex:1; min-width:0; display:flex; flex-direction:column; background:transparent;}
+  
+  /* Topbar */
+  .topbar{
+    height:74px; border-bottom:1px solid var(--hairline); display:flex; align-items:center; justify-content:space-between;
+    padding:0 30px; flex-shrink:0; background:rgba(14,10,23,0.85); backdrop-filter:blur(12px);
+    position:sticky; top:0; z-index:15;
+  }
+  .topbar-id{display:flex; align-items:center; gap:16px;}
+  .topbar-lvl{
+    width:44px; height:44px; border-radius:50%; border:2px solid var(--gold); display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:800; font-size:14px; color:var(--gold-bright); flex-shrink:0;
+    background:radial-gradient(circle, rgba(226,170,70,0.2) 0%, var(--ink) 80%);
+    box-shadow:0 0 14px var(--gold-glow);
+  }
+  .topbar-name{font-weight:700; font-size:15px; font-family:var(--disp); color:var(--gold-bright); letter-spacing:.04em;}
+  .topbar-class{font-size:11.5px; color:var(--muted); font-family:var(--mono); letter-spacing:.05em; display:flex; align-items:center; gap:6px;}
+  .topbar-xp{width:230px; display:none;}
+  @media(min-width:880px){.topbar-xp{display:block;}}
+  .topbar-xp-label{display:flex; justify-content:space-between; font-family:var(--mono); font-size:10.5px; color:var(--muted); margin-bottom:5px;}
+  .topbar-right{display:flex; align-items:center; gap:16px;}
+  
+  .pill-stat{
+    display:flex; align-items:center; gap:7px; font-family:var(--mono); font-size:12.5px; color:var(--muted);
+    background:var(--ink); padding:6px 12px; border-radius:2px; border:1px solid var(--hairline);
+  }
+  .pill-stat b{color:var(--parchment); font-weight:700;}
+  .pill-stat.mana-flask{border-color:rgba(168,85,247,0.4); background:rgba(168,85,247,0.08);}
+  .avatar-btn{
+    width:38px; height:38px; border-radius:50%; background:var(--ink-3); border:1px solid var(--hairline-gold);
+    display:flex; align-items:center; justify-content:center; font-family:var(--disp); font-weight:700;
+    font-size:14px; color:var(--gold-bright); cursor:pointer; transition:all .18s;
+  }
+  .avatar-btn:hover{box-shadow:0 0 12px var(--gold-glow); border-color:var(--gold);}
+
+  /* Notification Bell Alert Banner */
+  .alert-bell{
+    position:relative; cursor:pointer; padding:6px; color:var(--muted); transition:color .15s;
+  }
+  .alert-bell:hover{color:var(--gold-bright);}
+  .bell-dot{
+    position:absolute; top:4px; right:4px; width:8px; height:8px; background:var(--urgent);
+    border-radius:50%; box-shadow:0 0 8px var(--urgent); animation:pulseGlow 1.5s infinite;
+  }
+
+  main.content{flex:1; padding:32px 36px 80px; max-width:1320px; width:100%; margin:0 auto;}
+  .page-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:28px; flex-wrap:wrap; gap:16px;}
+  .page-title{font-size:26px; color:var(--gold-bright); font-family:var(--disp); letter-spacing:.04em;}
+  .page-sub{font-size:13px; color:var(--muted); margin-top:4px;}
+
+  /* ---- Nav Tiles ---- */
+  .nav-tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px;}
+  @media(max-width:840px){.nav-tiles{grid-template-columns:1fr 1fr;}}
+  @media(max-width:480px){.nav-tiles{grid-template-columns:1fr;}}
+  .nav-tile{padding:20px; cursor:pointer; transition:all .18s;}
+  .nav-tile:hover{transform:translateY(-3px); border-color:var(--gold-soft); box-shadow:0 12px 28px rgba(0,0,0,0.6);}
+  .nav-tile svg{width:24px; height:24px; color:var(--gold); margin-bottom:12px;}
+  .nav-tile b{display:block; font-size:14.5px; margin-bottom:4px; font-family:var(--disp); color:var(--gold-bright);}
+  .nav-tile span{font-size:11.5px; color:var(--muted);}
+
+  /* ---- Panels & Grids ---- */
+  .panel{padding:24px;}
+  .panel-title{
+    font-size:15px; font-weight:700; letter-spacing:.04em; margin-bottom:18px;
+    display:flex; justify-content:space-between; align-items:center; font-family:var(--disp); color:var(--gold-bright);
+  }
+  .panel-title small{font-family:var(--mono); font-weight:400; color:var(--muted); font-size:11.5px; text-transform:none;}
+
+  .dash-grid{display:grid; grid-template-columns:1.35fr 1fr; gap:20px; margin-bottom:24px;}
+  @media(max-width:980px){.dash-grid{grid-template-columns:1fr;}}
+
+  /* Quest & Habit Rows */
+  .quest-row{
+    display:flex; align-items:center; gap:14px; padding:14px 12px; border-bottom:1px solid var(--hairline);
+    transition:background .15s; border-radius:2px;
+  }
+  .quest-row:hover{background:rgba(255,255,255,0.02);}
+  .quest-row:last-child{border-bottom:none;}
+  .quest-check{
+    width:22px; height:22px; border-radius:3px; border:1px solid var(--hairline-gold);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; background:var(--void);
+    transition:all .15s; flex-shrink:0;
+  }
+  .quest-check:hover{border-color:var(--gold); transform:scale(1.08);}
+  .quest-check.done{background:var(--gold); border-color:var(--gold-bright); color:#120c04;}
+  .quest-check.done svg{display:block;}
+  .quest-check svg{display:none; width:14px; height:14px; stroke-width:3;}
+  .quest-txt{flex:1; min-width:0;}
+  .quest-txt b{font-size:13.5px; display:block; color:var(--parchment); font-family:var(--body); font-weight:600;}
+  .quest-txt.completed b{text-decoration:line-through; opacity:0.55;}
+  .quest-txt span{font-size:11.5px; color:var(--muted); font-family:var(--mono); display:flex; align-items:center; gap:8px; margin-top:2px;}
+  .quest-xp{font-family:var(--mono); font-size:12px; color:var(--gold-bright); flex-shrink:0; font-weight:700;}
+
+  /* Stats Lines */
+  .stat-list{display:flex; flex-direction:column; gap:14px;}
+  .stat-line{display:flex; align-items:center; gap:12px;}
+  .stat-line .k{width:36px; font-family:var(--mono); font-size:12px; font-weight:800;}
+  .stat-line .track{flex:1; height:8px; background:var(--void); border-radius:3px; overflow:hidden; border:1px solid var(--hairline);}
+  .stat-line .fill{height:100%; border-radius:3px; transition:width .6s cubic-bezier(0.34, 1.56, 0.64, 1);}
+  .stat-line .v{font-family:var(--mono); font-size:12px; color:var(--muted); width:30px; text-align:right; font-weight:700;}
+
+  /* ============ SECTION: SCHEDULED DEADLINES & TIMED BOUNTIES ============ */
+  .bounty-view-switch{
+    display:flex; gap:8px; margin-bottom:18px; background:var(--ink-2); padding:4px; border-radius:var(--radius); border:1px solid var(--hairline);
+  }
+  .bounty-tab{
+    padding:8px 16px; font-size:12px; font-family:var(--disp); letter-spacing:.05em; color:var(--muted);
+    border:none; background:none; cursor:pointer; border-radius:2px; transition:all .15s;
+  }
+  .bounty-tab.active{background:var(--gold); color:#120c04; font-weight:700;}
+
+  .bounty-filter-bar{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;
+  }
+  .bounty-filters{display:flex; gap:8px; flex-wrap:wrap;}
+
+  .bounty-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:18px; margin-bottom:24px;
+  }
+  .bounty-card{
+    padding:20px; border-radius:var(--radius); background:linear-gradient(180deg, var(--ink) 0%, var(--void) 100%);
+    border:1px solid var(--hairline); border-left:4px solid; transition:all .18s; position:relative;
+  }
+  .bounty-card:hover{transform:translateY(-3px); box-shadow:0 12px 30px rgba(0,0,0,0.6);}
+  .bounty-card.boss-quest{
+    border-color:var(--hairline-gold); background:linear-gradient(180deg, #231930 0%, #120c1c 100%);
+    box-shadow:0 0 20px rgba(226,170,70,0.12);
+  }
+  .bounty-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; gap:8px;}
+  .bounty-title{font-size:15px; font-family:var(--disp); font-weight:700; color:var(--parchment); line-height:1.3;}
+  .bounty-course{font-family:var(--mono); font-size:11px; color:var(--gold); letter-spacing:.04em; text-transform:uppercase; margin-bottom:10px; display:block;}
+  .bounty-meta{
+    display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px;
+    border-top:1px solid var(--hairline); font-size:11.5px; font-family:var(--mono); color:var(--muted);
+  }
+  .countdown-pill{
+    display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:11.5px;
+  }
+  .countdown-pill.urgent{color:var(--urgent);}
+  .countdown-pill.impending{color:var(--impending);}
+  .countdown-pill.ontrack{color:var(--ontrack);}
+  .countdown-pill.quiz{color:var(--quiz-color);}
+
+  /* ---- Kanban / Deadlines Board ---- */
+  .kanban{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  @media(max-width:920px){.kanban{grid-template-columns:1fr;}}
+  .kcol-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding:0 4px;}
+  .kcol-head b{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--parchment-dim); font-family:var(--disp);}
+  .kcol-count{font-family:var(--mono); font-size:11px; background:var(--ink-3); padding:2px 8px; border-radius:10px; color:var(--gold-bright); border:1px solid var(--hairline);}
+  .kcol-body{display:flex; flex-direction:column; gap:12px; min-height:80px;}
+
+  /* ============ FULL MULTI-VIEW CALENDAR (MONTH, WEEK, YEAR) ============ */
+  .cal-controls{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:14px;
+  }
+  .cal-view-buttons{display:flex; gap:6px; background:var(--ink-2); padding:4px; border-radius:var(--radius); border:1px solid var(--hairline);}
+  .cal-vbtn{
+    padding:7px 14px; font-size:11.5px; font-family:var(--disp); letter-spacing:.05em; color:var(--muted);
+    border:none; background:none; cursor:pointer; border-radius:2px; transition:all .15s;
+  }
+  .cal-vbtn.active{background:var(--gold); color:#120c04; font-weight:700;}
+
+  /* Month Calendar Grid */
+  .cal-month-wrap{border:1px solid var(--hairline); border-radius:var(--radius); overflow:hidden; background:var(--ink);}
+  .cal-month-header-days{display:grid; grid-template-columns:repeat(7, 1fr); background:var(--ink-2); border-bottom:1px solid var(--hairline);}
+  .cal-mday-name{padding:12px 6px; text-align:center; font-family:var(--disp); font-size:11.5px; color:var(--muted); font-weight:700;}
+  .cal-month-grid{display:grid; grid-template-columns:repeat(7, 1fr); min-height:540px;}
+  .cal-mcell{
+    min-height:100px; border-right:1px solid var(--hairline); border-bottom:1px solid var(--hairline);
+    padding:8px; position:relative; transition:background .15s;
+  }
+  .cal-mcell:nth-child(7n){border-right:none;}
+  .cal-mcell.other-month{opacity:0.35; background:rgba(0,0,0,0.2);}
+  .cal-mcell.today{background:rgba(226,170,70,0.06);}
+  .cal-mcell-num{
+    font-family:var(--mono); font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;
+    display:inline-flex; width:22px; height:22px; align-items:center; justify-content:center; border-radius:50%;
+  }
+  .cal-mcell.today .cal-mcell-num{background:var(--gold); color:#120c04; font-weight:900;}
+  
+  .cal-item-pill{
+    font-size:10px; font-family:var(--body); padding:3px 6px; border-radius:2px; margin-bottom:4px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; border-left:3px solid;
+    cursor:pointer; transition:transform .12s;
+  }
+  .cal-item-pill:hover{transform:scale(1.02); z-index:5;}
+  .cal-item-pill.quiz-pill{
+    background:rgba(244,63,94,0.25); border-left-color:var(--quiz-color); color:#fff; font-weight:700;
+  }
+  .cal-item-pill.deadline-pill{
+    background:rgba(239,68,68,0.18); border-left-color:var(--urgent); color:#fca5a5;
+  }
+  .cal-item-pill.lecture-pill{
+    background:rgba(79,139,249,0.18); border-left-color:var(--int); color:var(--parchment);
+  }
+  .cal-item-pill.study-pill{
+    background:rgba(168,85,247,0.18); border-left-color:var(--res); color:var(--parchment);
+  }
+  .cal-item-pill.gym-pill{
+    background:rgba(240,72,72,0.18); border-left-color:var(--str); color:var(--parchment);
+  }
+
+  /* Year Calendar Grid */
+  .cal-year-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:16px;}
+  @media(max-width:980px){.cal-year-grid{grid-template-columns:repeat(2, 1fr);}}
+  @media(max-width:540px){.cal-year-grid{grid-template-columns:1fr;}}
+  .year-month-card{padding:16px; border:1px solid var(--hairline); border-radius:var(--radius); background:var(--ink); cursor:pointer; transition:all .18s;}
+  .year-month-card:hover{border-color:var(--gold-soft); transform:translateY(-2px);}
+  .year-month-title{font-family:var(--disp); font-size:14px; font-weight:700; color:var(--gold-bright); margin-bottom:10px; display:flex; justify-content:space-between;}
+  .year-mini-grid{display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; text-align:center; font-size:9px; font-family:var(--mono);}
+  .ym-day{padding:3px 0; color:var(--muted);}
+  .ym-day.has-quiz{background:rgba(244,63,94,0.35); color:#fff; border-radius:2px; font-weight:700;}
+  .ym-day.has-event{background:rgba(226,170,70,0.22); color:var(--gold-bright); border-radius:2px;}
+
+  /* Week Calendar Grid */
+  .cal-week-grid{display:grid; grid-template-columns:60px repeat(7,1fr); border:1px solid var(--hairline); border-radius:var(--radius); overflow:hidden;}
+  .cal-head{
+    background:var(--ink-2); padding:12px 6px; text-align:center; font-family:var(--disp); font-size:12px;
+    color:var(--muted); border-left:1px solid var(--hairline); border-bottom:1px solid var(--hairline); font-weight:700;
+  }
+  .cal-head.today{color:var(--gold-bright); background:rgba(226,170,70,0.08);}
+  .cal-timecol{background:var(--ink-2); border-bottom:1px solid var(--hairline);}
+  .cal-time{
+    height:68px; padding:6px 8px; font-family:var(--mono); font-size:10px; color:var(--muted-dim);
+    border-top:1px solid var(--hairline); text-align:right;
+  }
+  .cal-cell{height:68px; border-left:1px solid var(--hairline); border-top:1px solid var(--hairline); position:relative; background:var(--ink);}
+
+  /* ---- Quiz Alert Banner ---- */
+  .quiz-banner{
+    padding:16px 20px; border-radius:var(--radius); background:linear-gradient(90deg, rgba(244,63,94,0.18) 0%, rgba(20,15,33,0.9) 100%);
+    border:1px solid rgba(244,63,94,0.4); display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:24px; flex-wrap:wrap; gap:12px;
+  }
+
+  /* ---- Grimoire Focus Mode (Anti-Cheat Study Timer) ---- */
+  .timer-modal, .awakening-modal{
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(4,3,8,0.94); backdrop-filter:blur(18px); z-index:100;
+    align-items:center; justify-content:center; padding:24px;
+  }
+  .timer-modal.active, .awakening-modal.active{display:flex;}
+  .timer-box, .awakening-box{
+    width:100%; max-width:580px; padding:40px 36px; text-align:center; position:relative;
+  }
+  .timer-clock{
+    font-family:var(--disp); font-size:68px; font-weight:900; color:var(--gold-bright);
+    text-shadow:0 0 30px rgba(226,170,70,0.5); margin:18px 0 14px; letter-spacing:.04em;
+  }
+  .timer-preset-group{
+    display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:16px 0;
+  }
+  .timer-chip{
+    padding:6px 12px; font-size:11.5px; font-family:var(--disp); background:var(--ink-2);
+    border:1px solid var(--hairline); color:var(--muted); border-radius:2px; cursor:pointer; transition:all .15s;
+  }
+  .timer-chip:hover{border-color:var(--gold-soft); color:var(--parchment);}
+  .timer-chip.active{background:rgba(226,170,70,0.15); border-color:var(--gold); color:var(--gold-bright); font-weight:700;}
+  .timer-controls{display:flex; justify-content:center; gap:14px; margin-top:24px;}
+
+  /* ============ RECORDS & ANALYTICS ============ */
+  .records-grid{display:grid; grid-template-columns:1.4fr 1fr; gap:20px;}
+  @media(max-width:960px){.records-grid{grid-template-columns:1fr;}}
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{text-align:left; font-family:var(--mono); font-size:11px; color:var(--gold); text-transform:uppercase; letter-spacing:.08em; padding:10px 12px; border-bottom:1px solid var(--hairline-gold);}
+  td{padding:12px; border-bottom:1px solid var(--hairline);}
+  tr:last-child td{border-bottom:none;}
+  .grade-pill{font-family:var(--mono); font-weight:800; padding:3px 9px; border-radius:2px; font-size:12px; border:1px solid;}
+  .gpa-hero{display:flex; align-items:baseline; gap:12px; margin-bottom:8px;}
+  .gpa-hero .num{font-family:var(--disp); font-size:52px; color:var(--gold-bright); font-weight:800; text-shadow:0 0 20px var(--gold-glow);}
+  .gpa-hero .lbl{font-size:13px; color:var(--muted); font-family:var(--mono);}
+  
+  .milestone{display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--hairline);}
+  .milestone:last-child{border-bottom:none;}
+  .milestone-icon{
+    width:38px; height:38px; border-radius:50%; background:var(--ink-3); border:1px solid var(--gold-soft);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--gold-bright);
+    box-shadow:0 0 10px rgba(226,170,70,0.15);
+  }
+  .milestone-icon svg{width:18px; height:18px;}
+  .milestone b{font-size:13.5px; display:block; font-family:var(--disp); color:var(--parchment);}
+  .milestone span{font-size:11.5px; color:var(--muted); font-family:var(--mono);}
+
+  .whatif-box{margin-top:22px; padding-top:20px; border-top:1px dashed var(--hairline-gold);}
+
+  /* ============ CHARACTER SHEET & RADAR ============ */
+  .char-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;}
+  @media(max-width:960px){.char-grid{grid-template-columns:1fr;}}
+  .radar-wrap{display:flex; align-items:center; justify-content:center; padding:30px; position:relative;}
+  .stat-detail-row{display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--hairline);}
+  .stat-detail-row:last-child{border-bottom:none;}
+  .stat-swatch{width:14px; height:14px; border-radius:3px; flex-shrink:0; box-shadow:0 0 8px currentColor;}
+  .stat-detail-name{width:160px; font-size:13.5px; font-family:var(--disp); font-weight:600;}
+  .stat-detail-track{flex:1; height:9px; background:var(--void); border-radius:4px; overflow:hidden; border:1px solid var(--hairline);}
+  .stat-detail-fill{height:100%; border-radius:4px;}
+  .stat-detail-val{font-family:var(--mono); font-size:14px; width:40px; text-align:right; font-weight:800;}
+
+  .class-lib{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  @media(max-width:960px){.class-lib{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:540px){.class-lib{grid-template-columns:1fr;}}
+  .lib-card{padding:16px; text-align:center; opacity:.45; transition:all .18s;}
+  .lib-card.unlocked{opacity:1; cursor:pointer;}
+  .lib-card.unlocked:hover{transform:translateY(-2px); border-color:var(--gold-soft);}
+  .lib-card.current{border-color:var(--gold); box-shadow:0 0 20px rgba(226,170,70,0.2); opacity:1;}
+  .lib-card .lc-icon{
+    width:32px; height:32px; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center;
+    justify-content:center; font-family:var(--disp); font-size:13px; font-weight:700; border:1px solid;
+  }
+  .lib-card b{font-size:13px; display:block; margin-bottom:4px; font-family:var(--disp); color:var(--parchment);}
+  .lib-card span{font-size:10.5px; color:var(--gold); font-family:var(--mono); text-transform:uppercase;}
+
+  /* ============ VIRTUAL FAMILIAR & MYSTIC BAZAAR ============ */
+  .familiar-card{
+    display:flex; align-items:center; gap:24px; padding:24px; margin-bottom:24px;
+    background:radial-gradient(ellipse at center, rgba(168,85,247,0.12) 0%, var(--ink) 70%);
+  }
+  @media(max-width:640px){.familiar-card{flex-direction:column; text-align:center;}}
+  .familiar-avatar{
+    width:100px; height:100px; border-radius:50%; border:2px solid var(--res);
+    display:flex; align-items:center; justify-content:center; font-size:44px; flex-shrink:0;
+    background:var(--ink-3); box-shadow:0 0 25px var(--res-glow); position:relative;
+  }
+  .familiar-level-badge{
+    position:absolute; bottom:-4px; right:-4px; background:var(--res); color:#fff;
+    font-family:var(--mono); font-size:10px; font-weight:800; padding:2px 6px; border-radius:10px;
+  }
+
+  .bazaar-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px;}
+  .bazaar-card{padding:20px; text-align:center; transition:all .18s;}
+  .bazaar-card:hover{transform:translateY(-3px); border-color:var(--gold-soft);}
+  .bazaar-icon{font-size:36px; margin-bottom:12px; display:block;}
+  .bazaar-title{font-size:15px; font-family:var(--disp); color:var(--gold-bright); margin-bottom:6px;}
+  .bazaar-desc{font-size:12px; color:var(--muted); margin-bottom:14px; min-height:36px;}
+  .bazaar-price{
+    font-family:var(--mono); font-size:13px; color:var(--gold-bright); font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:14px;
+  }
+
+  /* Form & Utility */
+  .form-row{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+  @media(max-width:760px){.form-row{grid-template-columns:1fr;}}
+  .section-gap{margin-bottom:24px;}
+  .hint{font-size:12px; color:var(--muted-dim); margin-top:10px; font-style:italic;}
+
+  /* Quick Toast Notifications */
+  #toast-container{
+    position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:10px;
+  }
+  .toast{
+    background:linear-gradient(135deg, var(--ink-3) 0%, var(--abyss) 100%);
+    border:1px solid var(--hairline-gold); padding:14px 20px; border-radius:var(--radius);
+    color:var(--parchment); font-family:var(--disp); font-size:13px; letter-spacing:.04em;
+    box-shadow:0 10px 30px rgba(0,0,0,0.8), 0 0 15px var(--gold-glow);
+    display:flex; align-items:center; gap:10px; animation:slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes slideIn{from{transform:translateX(100px); opacity:0;} to{transform:translateX(0); opacity:1;}}
+</style>
+</head>
+<body>
+
+<canvas id="ambient-canvas"></canvas>
+<div id="toast-container"></div>
+
+<!-- ============================================================ AUTH: LOGIN ============================================================ -->
+<div class="view active auth-view" id="view-login">
+  <div class="auth-wrap">
+    <div class="auth-card frame frame-gold">
+      <div id="sigil-login" class="sigil"></div>
+      <div class="brand-title">CODEX</div>
+      <div class="brand-tag">Dark Fantasy Academic &amp; Life RPG</div>
+      <form onsubmit="event.preventDefault(); submitLogin();">
+        <div class="field">
+          <label for="li-email">Grimoire Seal / Email</label>
+          <input id="li-email" type="email" placeholder="scholar@arcanum.edu" value="hero@codex.app" required>
+        </div>
+        <div class="field">
+          <label for="li-pass">Secret Incantation / Password</label>
+          <input id="li-pass" type="password" placeholder="••••••••" value="hero123" required>
+        </div>
+        <button class="btn btn-gold btn-block" type="submit">✦ Awaken Character ✦</button>
+      </form>
+      <div class="divider-text">or</div>
+      <button class="btn btn-ghost btn-block" onclick="showView('signup')">Inscribe as an Unawakened Novice</button>
+      <div class="auth-switch">Lost your incantation? <button onclick="triggerToast('🔮 Divination scroll dispatched to your grimoire.')">Restore it</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ AUTH: SIGNUP (NOVICE INITIATION) ============================================================ -->
+<div class="view auth-view" id="view-signup">
+  <div class="auth-wrap">
+    <div class="auth-card frame frame-gold">
+      <div id="sigil-signup" class="sigil"></div>
+      <div class="brand-title">CODEX</div>
+      <div class="brand-tag">Begin as an Unawakened Novice with 0 stats.</div>
+      <form onsubmit="event.preventDefault(); showView('onboard-novice');">
+        <div class="field"><label for="su-name">Heroic Name / Pseudonym</label><input id="su-name" type="text" placeholder="e.g. Roland Thorne" required></div>
+        <div class="field"><label for="su-email">Academy Grimoire / Email</label><input id="su-email" type="email" placeholder="scholar@arcanum.edu" required></div>
+        <div class="field"><label for="su-pass">Incantation / Password</label><input id="su-pass" type="password" placeholder="Create your cipher (min 6 chars)" minlength="6" required></div>
+        <button class="btn btn-gold btn-block" type="submit">Commence Initiation →</button>
+      </form>
+      <div class="auth-switch">Already inscribed? <button onclick="showView('login')">Return to Sanctum</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ NOVICE INITIATION (0-STAT START & EGG INTRODUCTION) ============================================================ -->
+<div class="view" id="view-onboard-novice">
+  <div class="onboard-wrap">
+    <div class="onboard-inner frame frame-gold" style="padding:44px 38px;">
+      <div class="sigil" id="sigil-onboard" style="margin-bottom:12px;"></div>
+      <h1 class="onboard-title">The Path of the Blank Grimoire</h1>
+      <p class="onboard-sub">You begin as an <b>Unawakened Novice</b>. In this realm, classes are not arbitrarily chosen—they are <b>earned through your mortal crucible</b>.</p>
+
+      <div class="novice-manifesto">
+        <div class="eyebrow" style="margin-bottom:8px;">How Your Archetype Awakens</div>
+        <p style="margin-bottom:10px;">✦ <b>0 Starting Stats:</b> Every task you complete shapes your destiny (Study $\rightarrow$ <b>INT</b>, Gym $\rightarrow$ <b>STR</b>, Cardio $\rightarrow$ <b>AGI</b>, Habits $\rightarrow$ <b>RES</b>, Projects $\rightarrow$ <b>DEX</b>).</p>
+        <p style="margin-bottom:10px;">✦ <b>Class Manifestation:</b> Reaching <b>20 Points</b> in any stat awakens your Base Archetype (Mage, Barbarian, Ranger, Monk, or Bard). Reaching <b>50+50</b> unlocks Dual-Stat Hybrids!</p>
+        <p>✦ <b>Dormant Magical Egg:</b> You will receive a dormant cosmic egg. At <b>Level 5</b>, it will hatch into a magical familiar matching your awakened class!</p>
+      </div>
+
+      <div class="novice-stat-preview">
+        <div class="nsp-box"><b>0</b><span>INT</span></div>
+        <div class="nsp-box"><b>0</b><span>STR</span></div>
+        <div class="nsp-box"><b>0</b><span>AGI</span></div>
+        <div class="nsp-box"><b>0</b><span>RES</span></div>
+        <div class="nsp-box"><b>0</b><span>DEX</span></div>
+      </div>
+
+      <div class="onboard-actions">
+        <button class="btn btn-ghost" onclick="showView('signup')">← Back</button>
+        <button class="btn btn-gold" onclick="finishNoviceInitiation()">✦ Claim Dormant Egg &amp; Begin Journey ✦</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ APP SHELL ============================================================ -->
+<div id="app-shell">
+  <nav class="sidebar">
+    <div class="sigil" id="sigil-side" onclick="showView('dashboard')" title="Return to Sanctum"></div>
+
+    <button class="navbtn active" data-nav="dashboard" onclick="showView('dashboard')" title="Sanctum">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>
+      <span class="tip">Sanctum (Dashboard)</span>
+    </button>
+    <button class="navbtn" data-nav="daily-quests" onclick="showView('daily-quests')" title="Daily Rituals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+      <span class="tip">Daily Quests (Habits)</span>
+    </button>
+    <button class="navbtn" data-nav="scheduled-tasks" onclick="showView('scheduled-tasks')" title="Deadlines &amp; Bounties">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+      <span class="tip">Scheduled Tasks (Deadlines)</span>
+    </button>
+    <button class="navbtn" data-nav="calendar" onclick="showView('calendar')" title="Schedule &amp; Quizzes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+      <span class="tip">Calendar &amp; Quizzes</span>
+    </button>
+    <button class="navbtn" data-nav="records" onclick="showView('records')" title="High Archives">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10M6 10h10M6 14h6"/></svg>
+      <span class="tip">High Archives (Grades &amp; GPA)</span>
+    </button>
+    <button class="navbtn" data-nav="character" onclick="showView('character')" title="Hero Sheet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5.5v6C4 17 7.5 20.5 12 22c4.5-1.5 8-5 8-10.5v-6L12 2Z"/><path d="M12 11.5v-3M12 14.5v.01"/></svg>
+      <span class="tip">Hero Sheet &amp; Classes</span>
+    </button>
+    <button class="navbtn" data-nav="bazaar" onclick="showView('bazaar')" title="Mystic Bazaar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h6a2 2 0 0 1 0 4H9"/></svg>
+      <span class="tip">Mystic Bazaar (Store)</span>
+    </button>
+
+    <div class="sidebar-bottom">
+      <button class="navbtn" onclick="openFocusTimer()" title="Focus Grimoire (Study Timer)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="tip">Grimoire Focus Timer</span>
+      </button>
+      <button class="navbtn" onclick="if(confirm('Depart from the Sanctum of Codex?')){ showView('login'); }">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5.5a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 5.5 3H9"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        <span class="tip">Depart Sanctum</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-id">
+        <div class="topbar-lvl" id="tb-level" title="Hero Level">12</div>
+        <div>
+          <div class="topbar-name" id="tb-name">Aria Whitfield</div>
+          <div class="topbar-class" id="tb-class">
+            <span id="tb-class-title">BATTLEMAGE</span> <span style="color:var(--hairline-gold)">✦</span> <span id="tb-hybrid">INT + STR</span>
+          </div>
+        </div>
+        <div class="topbar-xp">
+          <div class="topbar-xp-label"><span>SOUL ESSENCE (XP)</span><span id="tb-xp-text">2,140 / 3,000</span></div>
+          <div class="xpbar"><div class="xpbar-fill" id="tb-xp-fill" style="width:71%"></div></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="pill-stat" title="Gold Coins earned from quests">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.7c0-1.2 1.1-2.2 2.5-2.2s2.5.9 2.5 2c0 2.3-5 1.7-5 4 0 1.1 1.1 2 2.5 2s2.5-.9 2.5-2"/></svg>
+          <b id="tb-coins">1,280</b>
+        </div>
+        <div class="pill-stat" title="Sacred Daily Ritual Streak">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--dex)" stroke-width="1.8"><path d="M12 2c1 3-2 4.5-2 7.5A4 4 0 0 0 14 14c1.8 0 3-1 3.4-2.3.9 1 1.6 2.4 1.6 4A7 7 0 0 1 5 16c0-4 3-5 3-8 1 1 1.5 2 1.5 3C10.5 7 12 5 12 2Z"/></svg>
+          <b id="tb-streak">18 d</b>
+        </div>
+        <div class="pill-stat mana-flask" title="Mana Potions (Streak Freezes in inventory)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--res)" stroke-width="1.8"><path d="M10 2h4M12 2v4M8 8a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-6a4 4 0 0 0-4-4H8Z"/></svg>
+          <b id="tb-potions" style="color:var(--res)">2 Potions</b>
+        </div>
+        <div class="alert-bell" onclick="showView('calendar')" title="Impending Quizzes &amp; Deadlines Alert">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="bell-dot"></div>
+        </div>
+        <div class="avatar-btn" id="tb-avatar" onclick="showView('character')">AW</div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============================================================ 1. SANCTUM (DASHBOARD) ============================================================ -->
+      <section class="page" id="page-dashboard">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Sanctum of Mastery</div>
+            <h1 class="page-title" id="dash-greeting">Welcome back, Hero Aria</h1>
+            <div class="page-sub" id="dash-sub">Level 12 Battlemage · 3 Daily Rituals remaining · 2 Impending Deadlines</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-quiz btn-sm" onclick="openMarkQuizModal()">⚔️ Mark Quiz / Exam</button>
+            <button class="btn btn-ghost btn-sm" onclick="openFocusTimer()">⚡ Grimoire Study Lock</button>
+            <button class="btn btn-gold btn-sm" onclick="showView('scheduled-tasks')">+ New Bounty</button>
+          </div>
+        </div>
+
+        <!-- Impending Quiz Highlight Banner -->
+        <div class="quiz-banner" id="dash-quiz-banner" style="display:none;">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <span style="font-size:26px;">⚔️</span>
+            <div>
+              <div class="eyebrow" style="color:#fda4af; margin-bottom:2px;">Impending Quiz Trial</div>
+              <b style="font-size:15px; color:#fff;" id="dash-quiz-title">Organic Chemistry II Mid-Quiz</b>
+              <div style="font-size:12px; color:var(--parchment-dim);" id="dash-quiz-meta">Date: In 3 Days · Chapters 6-8 Mechanisms</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-ghost btn-sm" onclick="showView('calendar')">View on Calendar →</button>
+          </div>
+        </div>
+
+        <div class="nav-tiles">
+          <div class="nav-tile frame" onclick="showView('daily-quests')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+            <b>Daily Rituals</b><span>Consistency, habits &amp; streaks</span>
+          </div>
+          <div class="nav-tile frame" onclick="showView('scheduled-tasks')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+            <b>Deadlines &amp; Bounties</b><span>Due dates, countdowns &amp; tests</span>
+          </div>
+          <div class="nav-tile frame" onclick="showView('calendar')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+            <b>Arcane Calendar</b><span>Month, Year, Quizzes &amp; Tasks</span>
+          </div>
+          <div class="nav-tile frame" onclick="showView('character')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 4 5.5v6C4 17 7.5 20.5 12 22c4.5-1.5 8-5 8-10.5v-6L12 2Z"/><path d="M12 11.5v-3M12 14.5v.01"/></svg>
+            <b>Hero Matrix</b><span>Attributes &amp; Archetype Trials</span>
+          </div>
+        </div>
+
+        <!-- Virtual Familiar Mini Banner (Hatched Beast or Dormant Egg) -->
+        <div class="familiar-card frame frame-gold">
+          <div class="familiar-avatar" id="dash-fam-avatar">
+            🐉
+            <div class="familiar-level-badge" id="dash-fam-badge">Lv. 8</div>
+          </div>
+          <div style="flex:1;">
+            <div class="eyebrow" style="margin-bottom:4px;" id="dash-fam-eyebrow">Magical Familiar Companion</div>
+            <h3 style="font-size:18px; color:var(--gold-bright); margin-bottom:4px;" id="dash-fam-name">Ignis the Abyssal Hatchling</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;" id="dash-fam-desc">
+              Fed by daily quest completions. <b style="color:var(--res)">Active Passive: +8% INT XP from Study Sessions &amp; +5% Gold Bounty.</b>
+            </p>
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--mono); color:var(--muted); margin-bottom:5px;">
+              <span id="dash-fam-progress-label">Aura Affinity (Hunger)</span><span id="dash-fam-affinity">84% Sated</span>
+            </div>
+            <div class="xpbar" style="height:7px;"><div class="xpbar-fill" id="dash-fam-bar" style="width:84%; background:linear-gradient(90deg, #7c3aed, #a855f7, #c084fc);"></div></div>
+          </div>
+          <div>
+            <button class="btn btn-ghost btn-sm" id="btn-fam-feed" onclick="feedFamiliar()">✦ Feed Quest Essence</button>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="panel frame">
+            <div class="panel-title">
+              <span>Sacred Daily Rituals <small>(Habit Continuity)</small></span>
+              <button class="btn btn-ghost btn-sm" onclick="showView('daily-quests')">View All →</button>
+            </div>
+            <div id="dash-daily-quests"></div>
+          </div>
+
+          <div class="panel frame">
+            <div class="panel-title">
+              <span>Impending Deadlines <small>(Timed Bounties)</small></span>
+              <button class="btn btn-ghost btn-sm" onclick="showView('scheduled-tasks')">Board →</button>
+            </div>
+            <div id="dash-deadlines-list"></div>
+          </div>
+        </div>
+
+        <div class="panel frame frame-gold">
+          <div class="panel-title">
+            <span>Active Goal Campaign <small>Final Exams Campaign · 12 days remaining</small></span>
+            <span class="badge badge-gold">Boss Trial</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:8px; font-family:var(--mono);">
+            <span>Milestone Progress: <b style="color:var(--gold-bright)">68% Completed</b></span>
+            <span>Trigger at &gt;80%: <b style="color:var(--gold-bright)">+1,500 XP Massive Dump &amp; Sage Class Badge</b></span>
+          </div>
+          <div class="xpbar" style="height:12px;"><div class="xpbar-fill" style="width:68%"></div></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 2. DAILY QUESTS & HABITS ============================================================ -->
+      <section class="page" id="page-daily-quests" style="display:none;">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Habit Formation &amp; Discipline Engine</div>
+            <h1 class="page-title">Daily Rituals of Power</h1>
+            <div class="page-sub">Repeatable daily check-ins that forge permanent stats, award gold, and protect your sacred streak</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-ghost btn-sm" onclick="openFocusTimer()">⚡ Focus Grimoire Lock</button>
+            <button class="btn btn-gold btn-sm" onclick="document.getElementById('new-habit-panel').scrollIntoView({behavior:'smooth'})">+ Inscribe Ritual</button>
+          </div>
+        </div>
+
+        <div class="panel frame frame-gold section-gap">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="font-size:16px; color:var(--gold-bright);">Today's Ritual Completion: <span id="habit-progress-text">0 / 0 Done</span></h3>
+              <p style="font-size:12.5px; color:var(--muted);">Complete all rituals before midnight to earn bonus XP and familiar evolution energy.</p>
+            </div>
+            <div class="pill-stat mana-flask">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--res)" stroke-width="1.8"><path d="M10 2h4M12 2v4M8 8a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-6a4 4 0 0 0-4-4H8Z"/></svg>
+              <span>Streak Freeze Active: <b id="streak-shield-status">Protected</b></span>
+            </div>
+          </div>
+          <div class="xpbar" style="height:10px;"><div class="xpbar-fill" id="habit-progress-bar" style="width:0%"></div></div>
+        </div>
+
+        <div class="panel frame section-gap">
+          <div class="panel-title">
+            <span>Active Daily Rituals</span>
+            <small id="daily-reset-timer">✦ Resets at Midnight</small>
+          </div>
+          <div id="full-daily-quests-list"></div>
+        </div>
+
+        <div class="panel frame" id="new-habit-panel">
+          <div class="panel-title">Inscribe New Daily Ritual</div>
+          <div class="form-row">
+            <div class="field"><label>Ritual Name</label><input id="nh-title" placeholder="e.g. 20m LeetCode DSA Session"></div>
+            <div class="field"><label>Stat Discipline</label>
+              <select id="nh-stat">
+                <option value="INT">Academics / Code (Intelligence +INT)</option>
+                <option value="STR">Gym / Iron Training (Strength +STR)</option>
+                <option value="AGI">Cardio / Sport (Agility +AGI)</option>
+                <option value="RES">Mindfulness / Sleep (Resistance +RES)</option>
+                <option value="DEX">Labs / Practical Craft (Dexterity +DEX)</option>
+              </select>
+            </div>
+            <div class="field"><label>Verification Type</label>
+              <select id="nh-type">
+                <option value="check">One-Tap Honor Check-In</option>
+                <option value="timer">Focus Grimoire Timer</option>
+                <option value="log">Gym Sets / Reps Logger</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-block" onclick="addDailyHabit()">✦ Seal Ritual into Daily Grimoire ✦</button>
+        </div>
+      </section>
+
+      <!-- ============================================================ 3. SCHEDULED TASKS & TIMED BOUNTIES ============================================================ -->
+      <section class="page" id="page-scheduled-tasks" style="display:none;">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Due Date Tracking &amp; Impending Deadlines</div>
+            <h1 class="page-title">Bounty Board &amp; Deadlines</h1>
+            <div class="page-sub">Track course assignments, lab reports, and boss exams with live countdowns — automatically synchronized with your Calendar</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-quiz btn-sm" onclick="openMarkQuizModal()">⚔️ Mark Quiz</button>
+            <button class="btn btn-gold btn-sm" onclick="document.getElementById('new-bounty-panel').scrollIntoView({behavior:'smooth'})">+ Inscribe Bounty</button>
+          </div>
+        </div>
+
+        <div class="bounty-filter-bar">
+          <div class="bounty-view-switch">
+            <button class="bounty-tab active" id="btn-tab-grid" onclick="switchBountyView('grid')">⚔️ Bounty Cards</button>
+            <button class="bounty-tab" id="btn-tab-kanban" onclick="switchBountyView('kanban')">📜 Kanban Columns</button>
+          </div>
+
+          <div class="bounty-filters">
+            <select id="filter-urgency" onchange="renderBounties()" style="background:var(--ink); border:1px solid var(--hairline); color:var(--parchment); padding:6px 12px; font-size:12px; border-radius:2px;">
+              <option value="all">All Urgencies</option>
+              <option value="urgent">Critical (&lt;24h)</option>
+              <option value="impending">Impending (&lt;3 days)</option>
+              <option value="ontrack">On Track</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="bounty-view-grid" class="bounty-grid"></div>
+        <div id="bounty-view-kanban" class="kanban" style="display:none;"></div>
+
+        <div class="panel frame section-gap" id="new-bounty-panel" style="margin-top:28px;">
+          <div class="panel-title">Inscribe Timed Bounty / Assignment</div>
+          <div class="form-row">
+            <div class="field"><label>Bounty Title</label><input id="nb-title" placeholder="e.g. Organic Chem Titration Lab Report"></div>
+            <div class="field"><label>Subject / Course</label><input id="nb-tag" placeholder="e.g. Organic Chemistry"></div>
+            <div class="field"><label>Due Date &amp; Time (Syncs with Calendar)</label><input id="nb-due" type="datetime-local"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Stat Reward Category</label>
+              <select id="nb-cat">
+                <option value="int">Academics (INT)</option>
+                <option value="str">Physical / Strength (STR)</option>
+                <option value="agi">Athletics (AGI)</option>
+                <option value="res">Discipline / Habit (RES)</option>
+                <option value="dex">Creative / Practical Lab (DEX)</option>
+              </select>
+            </div>
+            <div class="field"><label>Threat Level (Priority)</label>
+              <select id="nb-priority">
+                <option value="high">Cataclysmic (High Weight)</option>
+                <option value="med" selected>Dire (Medium Weight)</option>
+                <option value="low">Standard (Low Weight)</option>
+              </select>
+            </div>
+            <div class="field"><label>Bounty Type</label>
+              <select id="nb-isboss">
+                <option value="false">Standard Academic Task</option>
+                <option value="true">✦ Boss Quest (Photo Proof / Massive XP)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-block" onclick="addScheduledBounty()">✦ Inscribe Bounty &amp; Sync to Calendar ✦</button>
+        </div>
+      </section>
+
+      <!-- ============================================================ 4. ARCANE CALENDAR (MONTH, WEEK, YEAR, QUIZZES) ============================================================ -->
+      <section class="page" id="page-calendar" style="display:none;">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Interactive Arcane Calendar</div>
+            <h1 class="page-title">Academic Schedule &amp; Quiz Radar</h1>
+            <div class="page-sub">Comprehensive timeline displaying lectures, marked quizzes, study slots, and all scheduled task deadlines</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-quiz btn-sm" onclick="openMarkQuizModal()">⚔️ Mark Quiz / Exam</button>
+            <button class="btn btn-gold btn-sm" onclick="document.getElementById('cal-add-panel').scrollIntoView({behavior:'smooth'})">+ Inscribe Event</button>
+          </div>
+        </div>
+
+        <div class="cal-controls">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <button class="btn btn-ghost btn-sm" onclick="changeCalDate(-1)">← Prior</button>
+            <h2 id="cal-current-label" style="font-size:20px; color:var(--gold-bright); font-family:var(--disp); min-width:170px; text-align:center;">August 2026</h2>
+            <button class="btn btn-ghost btn-sm" onclick="changeCalDate(1)">Next →</button>
+            <button class="btn btn-ghost btn-sm" onclick="jumpCalToday()">Today</button>
+          </div>
+
+          <div class="cal-view-buttons">
+            <button class="cal-vbtn active" id="vbtn-month" onclick="switchCalView('month')">📅 Month</button>
+            <button class="cal-vbtn" id="vbtn-week" onclick="switchCalView('week')">⏳ Week</button>
+            <button class="cal-vbtn" id="vbtn-year" onclick="switchCalView('year')">🌐 Year</button>
+          </div>
+        </div>
+
+        <!-- Month Calendar View Container -->
+        <div id="cal-view-month-container" class="cal-month-wrap section-gap">
+          <div class="cal-month-header-days">
+            <div class="cal-mday-name">Sun</div><div class="cal-mday-name">Mon</div><div class="cal-mday-name">Tue</div>
+            <div class="cal-mday-name">Wed</div><div class="cal-mday-name">Thu</div><div class="cal-mday-name">Fri</div>
+            <div class="cal-mday-name">Sat</div>
+          </div>
+          <div class="cal-month-grid" id="cal-month-grid"></div>
+        </div>
+
+        <!-- Week Calendar View Container -->
+        <div id="cal-view-week-container" class="cal-week-grid section-gap" style="display:none;"></div>
+
+        <!-- Year Calendar View Container -->
+        <div id="cal-view-year-container" class="cal-year-grid section-gap" style="display:none;"></div>
+
+        <!-- Inscribe Event / Lecture / Study slot form -->
+        <div class="panel frame section-gap" id="cal-add-panel">
+          <div class="panel-title">Inscribe Event on Schedule</div>
+          <div class="form-row">
+            <div class="field"><label>Event / Session Title</label><input id="cal-title" placeholder="e.g. Linear Algebra Exam Review"></div>
+            <div class="field"><label>Course / Subject</label><input id="cal-course" placeholder="e.g. Linear Algebra"></div>
+            <div class="field"><label>Date (YYYY-MM-DD)</label><input id="cal-date" type="date"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Time Slot</label><input id="cal-time" type="time" value="09:00"></div>
+            <div class="field"><label>Category Type</label>
+              <select id="cal-event-type">
+                <option value="lecture">Lecture / Class Session</option>
+                <option value="quiz">⚔️ Marked Quiz / Exam Test</option>
+                <option value="study">Deep Focus Study Lock</option>
+                <option value="lab">Laboratory &amp; Practical</option>
+                <option value="gym">Gym / Athletic Training</option>
+              </select>
+            </div>
+            <div class="field"><label>Discipline Affinity</label>
+              <select id="cal-cat">
+                <option value="int">Academics (INT)</option>
+                <option value="str">Gym / Physical (STR)</option>
+                <option value="agi">Cardio / Speed (AGI)</option>
+                <option value="res">Mindfulness / Habits (RES)</option>
+                <option value="dex">Creative / Practical (DEX)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-block" onclick="addCalendarEvent()">+ Inscribe Event to Calendar</button>
+        </div>
+      </section>
+
+      <!-- ============================================================ 5. HIGH ARCHIVES (GRADES & GPA) ============================================================ -->
+      <section class="page" id="page-records" style="display:none;">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Academic Records &amp; Predictive Analytics</div>
+            <h1 class="page-title">The High Archives</h1>
+            <div class="page-sub">Course grade breakdowns, cumulative GPA trajectories and exam grade projection</div>
+          </div>
+        </div>
+
+        <div class="records-grid">
+          <div class="panel frame">
+            <div class="panel-title">Active Course Grimoires <small>Fall Semester</small></div>
+            <table id="grades-table"></table>
+
+            <div class="whatif-box">
+              <div class="eyebrow" style="margin-bottom:12px;">"What-If" Final Exam Divination Calculator</div>
+              <div class="form-row" style="grid-template-columns:1.2fr 1fr 1fr;">
+                <div class="field" style="margin-bottom:0;"><label>Course</label><select id="wi-course" onchange="updateWhatIfCurrent()"><option value="94">Data Structures &amp; Algorithms</option><option value="88" selected>Organic Chemistry II</option><option value="95">Linear Algebra</option><option value="84">World History</option></select></div>
+                <div class="field" style="margin-bottom:0;"><label>Current Score (%)</label><input id="wi-current" value="88" readonly></div>
+                <div class="field" style="margin-bottom:0;"><label>Hypothetical Final Exam (%)</label><input id="wi-target" type="number" placeholder="e.g. 85"></div>
+              </div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="calcWhatIf()">✦ Calculate Projected Final Grade</button>
+              <div class="hint" id="wi-result">Enter your hypothetical final exam score to divine your final letter grade.</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel frame section-gap">
+              <div class="panel-title">Cumulative Grade Point Average</div>
+              <div class="gpa-hero"><span class="num" id="record-gpa">3.74</span><span class="lbl">/ 4.00 CGPA</span></div>
+              <div class="hint" id="record-standing">Standing: High Honours · Dean's List Tier</div>
+              <div style="margin-top:14px;">
+                <div style="display:flex; justify-content:space-between; font-size:11px; font-family:var(--mono); color:var(--muted); margin-bottom:5px;">
+                  <span>Historical Trajectory</span><span>+0.12 vs Previous Semester</span>
+                </div>
+                <div class="xpbar" style="height:6px;"><div class="xpbar-fill" style="width:93.5%; background:var(--agi);"></div></div>
+              </div>
+            </div>
+
+            <div class="panel frame">
+              <div class="panel-title">Chronicle of Milestone Achievements</div>
+              <div id="milestone-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 6. HERO SHEET & CLASS MATRIX ============================================================ -->
+      <section class="page" id="page-character" style="display:none;">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Heroic Attributes &amp; Archetypes</div>
+            <h1 class="page-title" id="char-hero-name">Aria Whitfield</h1>
+            <div class="page-sub" id="char-hero-sub">Level 12 · Battlemage (INT + STR Hybrid) · 1,280 Gold Coins</div>
+          </div>
+        </div>
+
+        <div class="char-grid">
+          <div class="panel frame radar-wrap" id="radar-container"></div>
+
+          <div class="panel frame">
+            <div class="panel-title">Core Attribute Disciplines</div>
+            <div id="char-stat-detail"></div>
+            <div class="hint" style="margin-top:16px; line-height:1.5;">
+              ✦ <b>Novice Awakening:</b> Reach <b>20 points</b> in any stat to manifest your Base Class.<br>
+              ✦ <b>Dual-Stat Hybrid:</b> Reach <b>50+ in two stats</b> to awaken Hybrid Synergies.<br>
+              ✦ <b>Prestige Paladin Champion:</b> Balance all 5 attributes at <b>30+</b> for +12% XP to everything!
+            </div>
+          </div>
+        </div>
+
+        <div class="panel frame">
+          <div class="panel-title">Archetype Manifestation Library <small id="class-lib-count"></small></div>
+          <div class="class-lib" id="class-lib"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 7. MYSTIC BAZAAR (VIRTUAL STORE) ============================================================ -->
+      <section class="page" id="page-bazaar" style="display:none;">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Black Market &amp; Mystic Sanctum</div>
+            <h1 class="page-title">The Mystic Bazaar</h1>
+            <div class="page-sub">Spend gold earned from academic bounties on streak freezes, XP elixirs, and familiar cosmetics</div>
+          </div>
+          <div class="pill-stat" style="font-size:14px;">
+            <span>Your Treasury:</span> <b id="store-gold" style="color:var(--gold-bright)">1,280 Gold</b>
+          </div>
+        </div>
+
+        <div class="bazaar-grid" id="bazaar-store-grid"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============================================================ MARK QUIZ / EXAM MODAL ============================================================ -->
+<div class="timer-modal" id="mark-quiz-modal">
+  <div class="timer-box frame frame-gold">
+    <div class="eyebrow" style="justify-content:center; margin-bottom:8px; color:var(--quiz-color);">⚔️ Academic Crucible Trial</div>
+    <h2 style="font-size:22px; color:#fff;">Mark Quiz or Major Exam</h2>
+    <p style="font-size:12.5px; color:var(--muted); margin-bottom:18px;">Quizzes trigger prominent countdown warnings in your Sanctum &amp; Calendar.</p>
+    
+    <div class="field" style="text-align:left;"><label>Quiz / Exam Name</label><input id="mq-title" placeholder="e.g. Organic Chemistry II Mid-Quiz"></div>
+    <div class="field" style="text-align:left;"><label>Course</label><input id="mq-course" placeholder="e.g. Organic Chemistry II"></div>
+    <div class="form-row">
+      <div class="field" style="text-align:left;"><label>Date</label><input id="mq-date" type="date"></div>
+      <div class="field" style="text-align:left;"><label>Time</label><input id="mq-time" type="time" value="14:00"></div>
+      <div class="field" style="text-align:left;"><label>Threat Level</label>
+        <select id="mq-priority">
+          <option value="high">High Threat (Major Exam)</option>
+          <option value="med" selected>Medium Threat (Quiz)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="text-align:left;"><label>Syllabus Topics &amp; Notes</label><input id="mq-notes" placeholder="e.g. Chapters 6-8: Carbonyl Reactions"></div>
+
+    <div class="timer-controls">
+      <button class="btn btn-quiz" onclick="submitMarkQuiz()">⚔️ Seal Quiz on Calendar</button>
+      <button class="btn btn-ghost" onclick="closeMarkQuizModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ CLASS AWAKENING CELEBRATION MODAL ============================================================ -->
+<div class="awakening-modal" id="class-awakening-modal">
+  <div class="awakening-box frame frame-gold">
+    <div class="sigil" id="sigil-awakening" style="margin-bottom:12px;"></div>
+    <div class="eyebrow" style="justify-content:center; color:var(--gold-bright);">✦ THE VEIL HAS CRACKED ✦</div>
+    <h2 style="font-size:26px; color:var(--gold-bright); margin:8px 0;" id="awakening-class-name">Mage / Wizard Awakened!</h2>
+    <p style="font-size:13.5px; color:var(--parchment); margin-bottom:16px;" id="awakening-desc">
+      Your discipline has crossed the mortal threshold of 20 points! You have forged your first true Archetype.
+    </p>
+    <div class="pill-stat" style="display:inline-flex; margin-bottom:20px; background:rgba(226,170,70,0.1); border-color:var(--gold);">
+      <b style="color:var(--gold-bright);" id="awakening-bonus">+15% Study XP Synergy Unlocked</b>
+    </div>
+    <div>
+      <button class="btn btn-gold btn-block" onclick="closeAwakeningModal()">✦ Embrace Archetype ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ FAMILIAR HATCHING CELEBRATION MODAL ============================================================ -->
+<div class="awakening-modal" id="familiar-hatch-modal">
+  <div class="awakening-box frame frame-gold">
+    <div style="font-size:56px; margin-bottom:12px;" id="hatch-beast-icon">🦉</div>
+    <div class="eyebrow" style="justify-content:center; color:var(--res);">✦ LEVEL 5 HATCHING RITE ✦</div>
+    <h2 style="font-size:24px; color:var(--gold-bright); margin:8px 0;" id="hatch-beast-name">Astral Owl of Eldritch Sight</h2>
+    <p style="font-size:13.5px; color:var(--parchment); margin-bottom:16px;" id="hatch-beast-desc">
+      Your cosmic egg has cracked open! Responding to your class focus, this magical beast has bonded to your soul.
+    </p>
+    <button class="btn btn-gold btn-block" onclick="closeHatchModal()">✦ Bond with Familiar ✦</button>
+  </div>
+</div>
+
+<!-- ============================================================ FOCUS GRIMOIRE TIMER MODAL (CUSTOM TIME SELECTOR) ============================================================ -->
+<div class="timer-modal" id="focus-timer-modal">
+  <div class="timer-box frame frame-gold">
+    <div class="eyebrow" style="justify-content:center; margin-bottom:8px;">Anti-Distraction Arcane Lock Mode</div>
+    <h2 style="font-size:22px; color:var(--gold-bright);">Grimoire Deep Study Lock</h2>
+    
+    <div class="field" style="margin-top:14px; text-align:left;">
+      <label>Focus Topic / Subject</label>
+      <input id="timer-subject-input" value="Deep Study Session" placeholder="e.g. Calculus II Problem Set or LeetCode">
+    </div>
+
+    <!-- Duration Preset Chips & Custom Minutes Input -->
+    <div class="field" style="text-align:left; margin-bottom:8px;">
+      <label>Session Duration</label>
+      <div class="timer-preset-group">
+        <button class="timer-chip" onclick="setTimerDuration(15)">15m (Sprint)</button>
+        <button class="timer-chip active" id="chip-25" onclick="setTimerDuration(25)">25m (Pomodoro)</button>
+        <button class="timer-chip" onclick="setTimerDuration(45)">45m (Deep Focus)</button>
+        <button class="timer-chip" onclick="setTimerDuration(60)">60m (Mastery)</button>
+        <button class="timer-chip" onclick="setTimerDuration(90)">90m (Crucible)</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+        <span style="font-size:11.5px; color:var(--muted); font-family:var(--mono);">Or Custom:</span>
+        <input id="timer-custom-minutes" type="number" min="1" max="300" value="25" style="width:80px; padding:6px 10px; font-size:12px;" onchange="setTimerDuration(this.value)">
+        <span style="font-size:11.5px; color:var(--muted);">minutes</span>
+      </div>
+    </div>
+
+    <div class="timer-clock" id="timer-clock-text">25:00</div>
+    
+    <p style="font-size:12.5px; color:var(--muted); max-width:420px; margin:0 auto;" id="timer-yield-text">
+      Estimated Yield: <b style="color:var(--gold-bright)">+65 INT XP</b> and <b style="color:var(--gold-bright)">+20 Gold</b>.
+    </p>
+
+    <div class="timer-controls">
+      <button class="btn btn-gold" id="btn-timer-toggle" onclick="toggleTimer()">Start Session</button>
+      <button class="btn btn-ghost" onclick="resetTimer()">Reset</button>
+      <button class="btn btn-ghost" onclick="closeFocusTimer()">Exit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   1. SOUND SYNTHESIZER
+   ================================================================ */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function playFantasySound(type){
+  try{
+    if(!audioCtx) audioCtx = new AudioCtx();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    
+    if(type === 'complete'){
+      [440, 554.37, 659.25, 880].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i*0.06);
+        gain.gain.setValueAtTime(0.12, now + i*0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i*0.06 + 0.6);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i*0.06);
+        osc.stop(now + i*0.06 + 0.65);
+      });
+    } else if(type === 'levelup' || type === 'awakening'){
+      [330, 440, 550, 660, 880, 1100].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i*0.08);
+        gain.gain.setValueAtTime(0.15, now + i*0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i*0.08 + 0.8);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i*0.08);
+        osc.stop(now + i*0.08 + 0.85);
+      });
+    } else if(type === 'coin'){
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(987.77, now);
+      osc.frequency.exponentialRampToValueAtTime(1318.51, now + 0.1);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+  }catch(e){
+    console.log('Audio not supported');
+  }
+}
+
+/* ================================================================
+   2. ATMOSPHERIC PARTICLE DUST BACKGROUND CANVAS
+   ================================================================ */
+const canvas = document.getElementById('ambient-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function resizeCanvas(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+for(let i=0; i<45; i++){
+  particles.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    r: Math.random()*1.8 + 0.5,
+    speedY: -Math.random()*0.4 - 0.1,
+    speedX: (Math.random()-0.5)*0.3,
+    alpha: Math.random()*0.7 + 0.2,
+    color: Math.random() > 0.6 ? '#e2aa46' : Math.random() > 0.5 ? '#a855f7' : '#4f8bf9'
+  });
+}
+function animateDust(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p => {
+    p.y += p.speedY; p.x += p.speedX;
+    if(p.y < 0) p.y = canvas.height;
+    if(p.x < 0) p.x = canvas.width;
+    if(p.x > canvas.width) p.x = 0;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.alpha;
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animateDust);
+}
+animateDust();
+
+/* ================================================================
+   3. SIGIL SVG GENERATOR
+   ================================================================ */
+const STAT_COLORS = { INT:'var(--int)', STR:'var(--str)', AGI:'var(--agi)', RES:'var(--res)', DEX:'var(--dex)' };
+const STAT_COLORS_HEX = { INT:'#4f8bf9', STR:'#f04848', AGI:'#10b981', RES:'#a855f7', DEX:'#f59e0b' };
+const STAT_ORDER = ['INT','STR','AGI','RES','DEX'];
+
+function pentagonPoints(cx, cy, r, startDeg=-90){
+  const pts = [];
+  for(let i=0; i<5; i++){
+    const a = (startDeg + i*72) * Math.PI/180;
+    pts.push([cx + r*Math.cos(a), cy + r*Math.sin(a)]);
+  }
+  return pts;
+}
+
+function makeSigilSVG(size=64){
+  const cx = size/2, cy = size/2, r = size*0.43;
+  const outer = pentagonPoints(cx, cy, r);
+  const inner = pentagonPoints(cx, cy, r*0.55, -90 + 36);
+  const colors = STAT_ORDER.map(s => STAT_COLORS_HEX[s]);
+  
+  let starLines = '';
+  [0, 2, 4, 1, 3, 0].forEach((idx, i, arr) => {
+    if(i < arr.length-1){
+      const p1 = outer[idx], p2 = outer[arr[i+1]];
+      starLines += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#e2aa46" stroke-width="1.2" opacity="0.85"/>`;
+    }
+  });
+
+  const polyOuter = outer.map(p=>p.join(',')).join(' ');
+  const polyInner = inner.map(p=>p.join(',')).join(' ');
+  
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+    <circle cx="${cx}" cy="${cy}" r="${r+2}" fill="none" stroke="#856226" stroke-width="1" stroke-dasharray="3 2" opacity="0.6"/>
+    <polygon points="${polyOuter}" fill="none" stroke="#e2aa46" stroke-width="1.8"/>
+    <polygon points="${polyInner}" fill="rgba(226,170,70,0.06)" stroke="#856226" stroke-width="1"/>
+    ${starLines}
+    ${outer.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${colors[i]}" stroke="#140f21" stroke-width="1"/>`).join('')}
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="#fce082"/>
+  </svg>`;
+}
+
+document.getElementById('sigil-login').innerHTML = makeSigilSVG(64);
+document.getElementById('sigil-signup').innerHTML = makeSigilSVG(64);
+document.getElementById('sigil-side').innerHTML = makeSigilSVG(38);
+const onboardSigil = document.getElementById('sigil-onboard');
+if (onboardSigil) onboardSigil.innerHTML = makeSigilSVG(56);
+const awakSigil = document.getElementById('sigil-awakening');
+if (awakSigil) awakSigil.innerHTML = makeSigilSVG(60);
+
+/* ================================================================
+   4. BACKEND API CLIENT & STATE MANAGEMENT
+   ================================================================ */
+const API_BASE = window.location.origin.includes(':4000') || window.location.origin.includes(':3000') 
+  ? '/api' 
+  : 'http://localhost:4000/api';
+
+async function apiFetch(path, options = {}) {
+  try {
+    const token = localStorage.getItem('codex_token');
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || 'Request failed');
+    }
+    return await res.json();
+  } catch (e) {
+    console.warn(`[Codex API Fallback] ${path}:`, e.message);
+    return null;
+  }
+}
+
+// Clean Default State (Empty for fresh users; prefilled only for demo Aria)
+let state = {
+  name: 'Roland Thorne',
+  level: 1,
+  xp: 0,
+  xpMax: 500,
+  coins: 50,
+  streak: 1,
+  potions: 1,
+  className: 'Unawakened Novice',
+  classFocus: 'Path Undecided',
+  familiar: { name:'Dormant Arcane Egg', level:1, affinity:20, icon:'🥚', hatched:false },
+  stats: { INT: 0, STR: 0, AGI: 0, RES: 0, DEX: 0 },
+  interests: [],
+  goals: [],
+  dailyQuests: [],
+  scheduledBounties: [],
+  calendarEvents: [],
+  bazaarItems: [
+    { id:'b1', name:'Mana Potion (Streak Freeze)', icon:'🧪', price:250, desc:'Shields your daily habit streak from breaking if you miss a day.', type:'potion' },
+    { id:'b2', name:'Tome of Ancient Insight', icon:'📜', price:400, desc:'Instantly grants +300 Soul Essence XP and +2 INT stat points.', type:'xp' },
+    { id:'b3', name:'Elixir of Unyielding Focus', icon:'🍷', price:300, desc:'Boosts study timer XP yield by +25% for the next 3 study sessions.', type:'buff' },
+    { id:'b4', name:'Abyssal Dragon Armor Skin', icon:'🐲', price:800, desc:'Cosmetic mythical armor for your familiar companion.', type:'skin' },
+    { id:'b5', name:'Golden Solar Aura Crest', icon:'✨', price:600, desc:'Gives your hero profile badge a radiant shimmering solar glow.', type:'aura' },
+  ]
+};
+
+// Demo Aria Seed (Loaded ONLY if demo user logs in)
+function loadDemoAriaState(){
+  state = {
+    name: 'Aria Whitfield',
+    level: 12,
+    xp: 2140,
+    xpMax: 3000,
+    coins: 1280,
+    streak: 18,
+    potions: 2,
+    className: 'Battlemage',
+    classFocus: 'INT + STR',
+    familiar: { name:'Ignis the Abyssal Hatchling', level:8, affinity:84, icon:'🐉', hatched:true },
+    stats: { INT: 58, STR: 52, AGI: 24, RES: 33, DEX: 19 },
+    interests: [],
+    goals: [],
+    dailyQuests: [
+      { id:'dq1', title:'Solve 1 Medium LeetCode Problem', stat:'INT', xp:45, coins:20, done:true, type:'timer', tag:'Coding' },
+      { id:'dq2', title:'Gym Iron Session (Push Hypertrophy)', stat:'STR', xp:50, coins:25, done:true, type:'log', tag:'Fitness' },
+      { id:'dq3', title:'15m Stoic Meditation & Journaling', stat:'RES', xp:35, coins:15, done:true, type:'check', tag:'Mindfulness' },
+      { id:'dq4', title:'Review Organic Chemistry Reaction Mechanisms', stat:'INT', xp:40, coins:20, done:false, type:'timer', tag:'Academics' },
+      { id:'dq5', title:'2km Evening Cadence Run', stat:'AGI', xp:40, coins:15, done:false, type:'check', tag:'Athletics' },
+    ],
+    scheduledBounties: [
+      { id:101, title:'Calculus II Problem Set 4', course:'Calculus II', due:'2026-08-10T23:59', priority:'high', cat:'int', status:'todo', isBoss:false, xp:85, coins:45 },
+      { id:102, title:'Thermodynamics Ch. 6 Lab Report', course:'Physics', due:'2026-08-12T17:00', priority:'high', cat:'dex', status:'progress', isBoss:true, xp:160, coins:80 },
+      { id:103, title:'DSA Practice: Graph Dijkstra Analysis', course:'DSA Practice', due:'2026-08-14T14:00', priority:'med', cat:'int', status:'progress', isBoss:false, xp:65, coins:30 },
+      { id:104, title:'Titration Acid-Base Lab Synthesis', course:'Chemistry', due:'2026-08-16T18:00', priority:'med', cat:'dex', status:'todo', isBoss:false, xp:70, coins:35 },
+      { id:105, title:'HCI Capstone Prototype Submission', course:'Project Lab', due:'2026-08-08T18:00', priority:'high', cat:'dex', status:'submitted', isBoss:true, xp:250, coins:120 },
+    ],
+    calendarEvents: [
+      { id:'ce1', title:'Organic Chemistry II Mid-Quiz', course:'Organic Chemistry II', date:'2026-08-12', day:'Wed', time:'14:00', cat:'int', eventType:'quiz', notes:'Chapters 6-8 Carbonyl Reactions' },
+      { id:'ce2', title:'Data Structures Lab Exam', course:'Data Structures', date:'2026-08-18', day:'Tue', time:'10:00', cat:'int', eventType:'quiz', notes:'Graph Dijkstra & Heaps' },
+      { id:'ce3', title:'Data Structures Lecture', course:'Data Structures', date:'2026-08-10', day:'Mon', time:'09:00', cat:'int', eventType:'lecture', notes:'Hall B' },
+      { id:'ce4', title:'Gym — Push Hypertrophy', course:'Fitness', date:'2026-08-10', day:'Mon', time:'17:00', cat:'str', eventType:'gym', notes:'Iron Temple' },
+      { id:'ce5', title:'Organic Chem Titration Lab', course:'Chemistry', date:'2026-08-11', day:'Tue', time:'11:00', cat:'dex', eventType:'lab', notes:'Lab 402' },
+    ],
+    bazaarItems: state.bazaarItems
+  };
+}
+
+const CAT_COLOR = { int:'var(--int)', str:'var(--str)', agi:'var(--agi)', res:'var(--res)', dex:'var(--dex)' };
+const CAT_LABEL = { int:'Academics', str:'Gym / Iron', agi:'Cardio', res:'Mindfulness', dex:'Lab / Project' };
+const PRIORITY_COLOR = { high:'var(--str)', med:'var(--dex)', low:'var(--agi)' };
+
+/* ================================================================
+   5. CLASS LIBRARY & FAMILIAR ARCHETYPES
+   ================================================================ */
+const FAMILIAR_BY_CLASS = {
+  'Mage / Wizard': { name: 'Astral Owl of Eldritch Sight', icon: '🦉', desc: 'Grants +10% INT Study XP and keen nocturnal focus.' },
+  'Barbarian': { name: 'Infernal War-Behemoth', icon: '🐗', desc: 'Grants +10% STR Gym XP and furious iron discipline.' },
+  'Ranger': { name: 'Tempest Wind-Hawk', icon: '🦅', desc: 'Grants +10% AGI Cardio XP and swift athletic cadence.' },
+  'Monk': { name: 'Sacred Jade Spirit Turtle', icon: '🐢', desc: 'Protects daily habit streaks and grants +10% RES resilience.' },
+  'Bard / Artisan': { name: 'Gilded Mecha-Gryphon', icon: '🦊', desc: 'Grants +15% Gold from coding and practical projects.' },
+  'Battlemage / Spellblade': { name: 'Abyssal Dragon Drake', icon: '🐉', desc: 'Dual synergy: +8% INT XP and +8% STR Gym output.' },
+  'Arcane Tracker / Chrono-Runner': { name: 'Chrono-Stag of the Cosmos', icon: '🦌', desc: 'Dual synergy: Accelerates study timer XP and cardio stamina.' },
+  'Sage / High Priest': { name: 'Celestial Phoenix of Serenity', icon: '🦚', desc: 'Dual synergy: High mindfulness protection and scholarly insight.' },
+  'Grand Strategist / Alchemist': { name: 'Chimera of Invention', icon: '🦁', desc: 'Dual synergy: High project reward yields and code speed.' },
+  'Warlord / Juggernaut': { name: 'Dread Iron-Titan Wolf', icon: '🐺', desc: 'Dual synergy: Relentless physical energy and sport power.' },
+  'Paladin Champion': { name: 'Solar Radiant Seraph', icon: '👑', desc: 'Prestige buff: +12% XP and +15% Gold to all academic and physical trials.' },
+  'Unawakened Novice': { name: 'Dormant Arcane Egg', icon: '🥚', desc: 'A mysterious egg glowing with cosmic embers. Hatches at Level 5!' }
+};
+
+const CLASSES = [
+  { name:'Mage / Wizard', pair:['INT'], desc:'Devoted to the sharpening of the mind. Deep academic focus and LeetCode masteries hit with devastating potency.', bonus:'+15% Study XP' },
+  { name:'Barbarian', pair:['STR'], desc:'Strength is a discipline of will. Every rep in the iron temple compounds into physical dominance.', bonus:'+15% Gym XP' },
+  { name:'Ranger', pair:['AGI'], desc:'Built for boundless motion — endurance running, athletics, and field speed define your edge.', bonus:'Bonus Cardio XP' },
+  { name:'Monk', pair:['RES'], desc:'Stillness as an impenetrable fortress. Habits and meditation never break under academic stress.', bonus:'Streak Freeze Boosts' },
+  { name:'Bard / Artisan', pair:['DEX'], desc:'Craft is your weapon — coding projects, laboratory rubrics, art and music are your high bounties.', bonus:'+20% Gold from Projects' },
+  
+  // Dual-Stat Hybrids (50+ in both stats)
+  { name:'Battlemage / Spellblade', pair:['INT','STR'], desc:'Scholar and gym titan in equal measure — the sharp mind commands a hardened mortal vessel.', bonus:'Dual INT+STR Synergy' },
+  { name:'Arcane Tracker / Chrono-Runner', pair:['INT','AGI'], desc:'Scholar and cardio athlete — a mind that calculates as swiftly as the feet can sprint.', bonus:'Dual INT+AGI Synergy' },
+  { name:'Sage / High Priest', pair:['INT','RES'], desc:'Scholar and mindfulness monk — high intellect held with an unwavering, serene spirit.', bonus:'Dual INT+RES Synergy' },
+  { name:'Grand Strategist / Alchemist', pair:['INT','DEX'], desc:'The coder, the project architect — arcane theories manifested into working software and craft.', bonus:'Dual INT+DEX Synergy' },
+  { name:'Warlord / Juggernaut', pair:['STR','AGI'], desc:'Gym power fused with athletic speed — relentless, unyielding physical output.', bonus:'Dual STR+AGI Synergy' },
+  { name:'Guardian / Iron Paladin', pair:['STR','RES'], desc:'Gym discipline fortified by unbreakable daily habits — a warrior who never skips a duty.', bonus:'Dual STR+RES Synergy' },
+  { name:'Weaponsmith / Gladiator', pair:['STR','DEX'], desc:'Iron strength applied with surgical dexterity — physical might honed into fine craft.', bonus:'Dual STR+DEX Synergy' },
+  { name:'Shadow Monk / Ninja', pair:['AGI','RES'], desc:'Endurance runner and stoic meditator — quiet, disciplined focus in constant motion.', bonus:'Dual AGI+RES Synergy' },
+  { name:'Acrobat / Windwalker', pair:['AGI','DEX'], desc:'Athletic sport and delicate craft — kinetic, expressive, and razor-sharp.', bonus:'Dual AGI+DEX Synergy' },
+  { name:'Enchanter / Mystic', pair:['RES','DEX'], desc:'Sacred habits and creative arts — steady disciplined practice turned into masterwork.', bonus:'Dual RES+DEX Synergy' },
+  
+  // Prestige Class (30+ in all 5)
+  { name:'Paladin Champion', pair:['INT','STR','AGI','RES','DEX'], prestige:true, desc:'Balanced across all 5 mortal disciplines — the legendary all-rounded hero of the High Arcanum.', bonus:'+12% XP to ALL Activities' },
+];
+
+/* ================================================================
+   6. NAVIGATION ROUTER
+   ================================================================ */
+const AUTH_VIEWS = ['login','signup','onboard-novice'];
+
+function showView(name){
+  if(AUTH_VIEWS.includes(name)){
+    document.querySelectorAll('.auth-view, #view-onboard-novice').forEach(v=>v.classList.remove('active'));
+    const el = document.getElementById('view-'+name);
+    if(el) el.classList.add('active');
+    document.getElementById('app-shell').classList.remove('active');
+    window.scrollTo(0,0);
+    return;
+  }
+  
+  // App views
+  document.querySelectorAll('.auth-view, #view-onboard-novice').forEach(v=>v.classList.remove('active'));
+  document.getElementById('app-shell').classList.add('active');
+  document.querySelectorAll('main.content .page').forEach(p=>p.style.display='none');
+  const target = document.getElementById('page-'+name);
+  if(target) target.style.display='block';
+  
+  document.querySelectorAll('.navbtn[data-nav]').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
+  window.scrollTo(0,0);
+  
+  if(name==='dashboard') renderDashboard();
+  if(name==='daily-quests') renderDailyQuests();
+  if(name==='scheduled-tasks') renderBounties();
+  if(name==='calendar') renderCalendar();
+  if(name==='records') renderRecords();
+  if(name==='character') renderCharacter();
+  if(name==='bazaar') renderBazaar();
+}
+
+async function submitLogin(){
+  const email = document.getElementById('li-email').value.trim();
+  const password = document.getElementById('li-pass').value.trim();
+  
+  if(email.toLowerCase() === 'hero@codex.app'){
+    loadDemoAriaState();
+  }
+
+  const res = await apiFetch('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password })
+  });
+
+  if (res && res.token) {
+    localStorage.setItem('codex_token', res.token);
+    if (res.user) applyUserData(res.user);
+    triggerToast(`✦ Authenticated. Welcome, ${state.name}!`);
+  }
+  goApp();
+}
+
+function applyUserData(u){
+  if (!u) return;
+  state.name = u.name || state.name;
+  state.level = u.level || state.level;
+  state.xp = u.xp ?? state.xp;
+  state.xpMax = u.xpMax ?? state.xpMax;
+  state.coins = u.coins ?? state.coins;
+  state.streak = u.streak ?? state.streak;
+  state.potions = u.potions ?? state.potions;
+  state.className = u.className || state.className;
+  state.classFocus = u.classFocus || state.classFocus;
+  if (u.familiar) state.familiar = u.familiar;
+  if (u.stats) state.stats = u.stats;
+  renderTopbar();
+}
+
+async function goApp(){
+  renderTopbar();
+  showView('dashboard');
+  
+  const dashData = await apiFetch('/dashboard');
+  if (dashData) {
+    if (dashData.user) applyUserData(dashData.user);
+    if (dashData.dailyQuests) state.dailyQuests = dashData.dailyQuests;
+    if (dashData.dueTasks) state.scheduledBounties = dashData.dueTasks;
+    renderDashboard();
+    renderTopbar();
+  }
+}
+
+async function finishNoviceInitiation(){
+  const nm = document.getElementById('su-name').value.trim() || 'Novice Scholar';
+  const em = document.getElementById('su-email').value.trim() || `novice_${Date.now()}@arcanum.edu`;
+  const pw = document.getElementById('su-pass').value.trim() || 'novice123';
+
+  // Fresh 0-stat novice state with empty tasks and schedule
+  state.name = nm;
+  state.level = 1;
+  state.xp = 0;
+  state.xpMax = 500;
+  state.coins = 50;
+  state.streak = 1;
+  state.potions = 1;
+  state.className = 'Unawakened Novice';
+  state.classFocus = 'Path Undecided';
+  state.familiar = { name:'Dormant Arcane Egg', level:1, affinity:20, icon:'🥚', hatched:false };
+  state.stats = { INT: 0, STR: 0, AGI: 0, RES: 0, DEX: 0 };
+  state.dailyQuests = [];
+  state.scheduledBounties = [];
+  state.calendarEvents = [];
+
+  const regRes = await apiFetch('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name: nm, email: em, password: pw })
+  });
+  if (regRes && regRes.token) {
+    localStorage.setItem('codex_token', regRes.token);
+  }
+
+  renderTopbar();
+  showView('dashboard');
+  playFantasySound('levelup');
+  triggerToast(`⚔️ Welcome, ${state.name}! Your Grimoire is blank—begin tasks to forge your stats.`);
+}
+
+/* ================================================================
+   7. TOAST NOTIFICATION UTILITY
+   ================================================================ */
+function triggerToast(msg){
+  const container = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span>✦</span> <div>${msg}</div>`;
+  container.appendChild(t);
+  setTimeout(()=>{
+    t.style.opacity = '0';
+    t.style.transform = 'translateY(20px)';
+    t.style.transition = 'all 0.3s';
+    setTimeout(()=> t.remove(), 300);
+  }, 3500);
+}
+
+/* ================================================================
+   8. DYNAMIC STAT CULTIVATION & CLASS AWAKENING ENGINE
+   ================================================================ */
+function addXP(amount, goldAmount=0, statBonus=null){
+  state.xp += amount;
+  if(goldAmount) state.coins += goldAmount;
+  
+  if(statBonus && state.stats[statBonus]!==undefined){
+    const oldVal = state.stats[statBonus];
+    state.stats[statBonus] = Math.min(100, state.stats[statBonus]+1);
+    const newVal = state.stats[statBonus];
+
+    // Check for 20-stat Base Class Awakening for Novices
+    if(state.className === 'Unawakened Novice' && oldVal < 20 && newVal >= 20){
+      triggerClassAwakening(statBonus);
+    }
+  }
+
+  // Level-up logic
+  if(state.xp >= state.xpMax){
+    state.level++;
+    state.xp -= state.xpMax;
+    state.xpMax = Math.floor(state.xpMax * 1.25);
+    playFantasySound('levelup');
+    triggerToast(`🌟 LEVEL UP! You have achieved Level ${state.level}!`);
+
+    // Check for Level 5 Familiar Egg Hatching
+    if(state.level === 5 && (!state.familiar.hatched || state.familiar.icon === '🥚')){
+      triggerFamiliarHatching();
+    }
+  } else {
+    playFantasySound(goldAmount ? 'coin' : 'complete');
+  }
+
+  renderTopbar();
+}
+
+function triggerClassAwakening(stat){
+  const match = {
+    INT: { name:'Mage / Wizard', focus:'INT Focus', bonus:'+15% Study XP', desc:'Devoted to the sharpening of the mind. Deep academic focus and LeetCode masteries hit with devastating potency.' },
+    STR: { name:'Barbarian', focus:'STR Focus', bonus:'+15% Gym XP', desc:'Strength is a discipline of will. Every rep in the iron temple compounds into physical dominance.' },
+    AGI: { name:'Ranger', focus:'AGI Focus', bonus:'Bonus Cardio XP', desc:'Built for boundless motion — endurance running, athletics, and field speed define your edge.' },
+    RES: { name:'Monk', focus:'RES Focus', bonus:'Streak Freeze Boosts', desc:'Stillness as an impenetrable fortress. Habits and meditation never break under academic stress.' },
+    DEX: { name:'Bard / Artisan', focus:'DEX Focus', bonus:'+20% Gold from Projects', desc:'Craft is your weapon — coding projects, laboratory rubrics, art and music are your high bounties.' }
+  }[stat] || { name:'Mage / Wizard', focus:'INT Focus', bonus:'+15% Study XP', desc:'Devoted to the mind.' };
+
+  state.className = match.name.split(' / ')[0];
+  state.classFocus = match.focus;
+
+  document.getElementById('awakening-class-name').textContent = `${match.name} Awakened!`;
+  document.getElementById('awakening-desc').textContent = match.desc;
+  document.getElementById('awakening-bonus').textContent = `✦ Active Synergy: ${match.bonus}`;
+  document.getElementById('class-awakening-modal').classList.add('active');
+  playFantasySound('awakening');
+}
+
+function closeAwakeningModal(){
+  document.getElementById('class-awakening-modal').classList.remove('active');
+  renderTopbar();
+  renderCharacter();
+}
+
+function triggerFamiliarHatching(){
+  const match = Object.entries(FAMILIAR_BY_CLASS).find(([k]) => state.className.toLowerCase().includes(k.toLowerCase().split(' / ')[0]));
+  const pet = match ? match[1] : FAMILIAR_BY_CLASS['Battlemage / Spellblade'];
+
+  state.familiar.name = pet.name;
+  state.familiar.icon = pet.icon;
+  state.familiar.hatched = true;
+  state.familiar.level = 5;
+
+  document.getElementById('hatch-beast-icon').textContent = pet.icon;
+  document.getElementById('hatch-beast-name').textContent = pet.name;
+  document.getElementById('hatch-beast-desc').textContent = `Your cosmic egg has hatched into a ${pet.name}! Passive buff: ${pet.desc}`;
+  document.getElementById('familiar-hatch-modal').classList.add('active');
+  playFantasySound('levelup');
+}
+
+function closeHatchModal(){
+  document.getElementById('familiar-hatch-modal').classList.remove('active');
+  renderDashboard();
+  renderTopbar();
+}
+
+/* ================================================================
+   9. TOPBAR RENDERING
+   ================================================================ */
+function renderTopbar(){
+  document.getElementById('tb-name').textContent = state.name;
+  document.getElementById('tb-class-title').textContent = state.className.toUpperCase();
+  document.getElementById('tb-hybrid').textContent = state.classFocus;
+  document.getElementById('tb-level').textContent = state.level;
+  document.getElementById('tb-xp-text').textContent = `${state.xp.toLocaleString()} / ${state.xpMax.toLocaleString()}`;
+  document.getElementById('tb-xp-fill').style.width = Math.min(100, (state.xp/state.xpMax*100)) + '%';
+  document.getElementById('tb-coins').textContent = state.coins.toLocaleString();
+  document.getElementById('tb-streak').textContent = `${state.streak} d`;
+  document.getElementById('tb-potions').textContent = `${state.potions} Potion${state.potions!==1?'s':''}`;
+  document.getElementById('tb-avatar').textContent = state.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+}
+
+/* ================================================================
+   10. SANCTUM (DASHBOARD)
+   ================================================================ */
+function renderDashboard(){
+  document.getElementById('dash-greeting').textContent = `Welcome back, ${state.name.split(' ')[0]}`;
+  document.getElementById('dash-sub').textContent = `Level ${state.level} ${state.className} · ${state.dailyQuests.filter(q=>!q.done).length} Rituals remaining · Streak Day ${state.streak}`;
+  
+  // Render Impending Quiz Banner if any quiz exists
+  const upcomingQuiz = state.calendarEvents.find(e => e.eventType === 'quiz' || e.eventType === 'exam');
+  const quizBanner = document.getElementById('dash-quiz-banner');
+  if(upcomingQuiz){
+    quizBanner.style.display = 'flex';
+    document.getElementById('dash-quiz-title').textContent = upcomingQuiz.title;
+    document.getElementById('dash-quiz-meta').textContent = `Course: ${upcomingQuiz.course} · Scheduled for: ${upcomingQuiz.date} at ${upcomingQuiz.time}`;
+  } else {
+    quizBanner.style.display = 'none';
+  }
+
+  // Render Familiar Companion or Egg
+  const isEgg = !state.familiar.hatched || state.familiar.icon === '🥚';
+  document.getElementById('dash-fam-avatar').innerHTML = `${state.familiar.icon}<div class="familiar-level-badge" id="dash-fam-badge">Lv. ${state.familiar.level}</div>`;
+  document.getElementById('dash-fam-eyebrow').textContent = isEgg ? 'Dormant Arcane Egg' : 'Magical Familiar Companion';
+  document.getElementById('dash-fam-name').textContent = state.familiar.name;
+  document.getElementById('dash-fam-desc').innerHTML = isEgg 
+    ? 'Cosmic egg absorbing your daily quest essence. <b style="color:var(--res)">Hatches at Level 5 into a class-aligned beast!</b>'
+    : `Fed by daily quest completions. <b style="color:var(--res)">Active Passive: Class synergy bonus active.</b>`;
+  document.getElementById('dash-fam-progress-label').textContent = isEgg ? 'Hatching Energy' : 'Aura Affinity (Hunger)';
+  document.getElementById('dash-fam-affinity').textContent = `${state.familiar.affinity}% Sated`;
+  document.getElementById('dash-fam-bar').style.width = `${state.familiar.affinity}%`;
+  document.getElementById('btn-fam-feed').textContent = isEgg ? '✦ Nurture Egg Essence' : '✦ Feed Quest Essence';
+
+  // Render Daily Rituals (Clean empty state if none)
+  const dailyEl = document.getElementById('dash-daily-quests');
+  if(state.dailyQuests.length === 0){
+    dailyEl.innerHTML = `
+      <div class="hint" style="padding:16px 0; text-align:center;">
+        ⚔️ No daily rituals inscribed yet.<br>
+        <button class="btn btn-gold btn-sm" style="margin-top:8px;" onclick="showView('daily-quests')">+ Inscribe First Ritual</button>
+      </div>`;
+  } else {
+    dailyEl.innerHTML = state.dailyQuests.slice(0,4).map(q=>`
+      <div class="quest-row">
+        <div class="quest-check ${q.done?'done':''}" onclick="toggleDailyQuest('${q.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="quest-txt ${q.done?'completed':''}">
+          <b>${q.title}</b>
+          <span>
+            <span style="color:${STAT_COLORS[q.stat]}">✦ ${q.stat} +1</span>
+            <span>· ${q.tag}</span>
+          </span>
+        </div>
+        <div class="quest-xp">+${q.xp} XP</div>
+      </div>
+    `).join('');
+  }
+
+  // Render Impending Deadlines (Clean empty state if none)
+  const deadEl = document.getElementById('dash-deadlines-list');
+  const activeBounties = state.scheduledBounties.filter(b=>b.status!=='submitted').sort((a,b)=>new Date(a.due)-new Date(b.due)).slice(0,4);
+  
+  if(activeBounties.length === 0){
+    deadEl.innerHTML = `
+      <div class="hint" style="padding:16px 0; text-align:center;">
+        📜 No impending academic deadlines recorded.<br>
+        <button class="btn btn-gold btn-sm" style="margin-top:8px;" onclick="showView('scheduled-tasks')">+ Inscribe Bounty</button>
+      </div>`;
+  } else {
+    deadEl.innerHTML = activeBounties.map(b=>{
+      const countdown = getCountdownInfo(b.due);
+      return `
+        <div class="quest-row">
+          <div style="width:10px; height:10px; border-radius:2px; background:${CAT_COLOR[b.cat]}; flex-shrink:0;"></div>
+          <div class="quest-txt">
+            <b>${b.title}</b>
+            <span>
+              <span>${b.course}</span>
+              <span class="countdown-pill ${countdown.cls}">⏳ ${countdown.text}</span>
+            </span>
+          </div>
+          <div class="quest-xp">+${b.xp} XP</div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function getCountdownInfo(dueStr){
+  if (!dueStr) return { text: 'No Due Date', cls: 'ontrack' };
+  const now = new Date();
+  const due = new Date(dueStr);
+  const diffHours = (due - now) / (1000 * 60 * 60);
+
+  if(diffHours < 0) return { text:'OVERDUE', cls:'urgent' };
+  if(diffHours <= 24) return { text:`Due in ${Math.ceil(diffHours)}h`, cls:'urgent' };
+  const diffDays = Math.ceil(diffHours / 24);
+  if(diffDays <= 3) return { text:`Due in ${diffDays} days`, cls:'impending' };
+  return { text:`Due in ${diffDays} days`, cls:'ontrack' };
+}
+
+/* ================================================================
+   11. SACRED DAILY HABIT QUESTS
+   ================================================================ */
+function renderDailyQuests(){
+  const fullEl = document.getElementById('full-daily-quests-list');
+  const doneCount = state.dailyQuests.filter(q=>q.done).length;
+  const total = state.dailyQuests.length;
+
+  document.getElementById('habit-progress-text').textContent = total > 0 ? `${doneCount} / ${total} Rituals Completed` : `0 Rituals Inscribed`;
+  const pct = total > 0 ? Math.round((doneCount / total)*100) : 0;
+  document.getElementById('habit-progress-bar').style.width = pct + '%';
+
+  if(state.dailyQuests.length === 0){
+    fullEl.innerHTML = `
+      <div class="hint" style="padding:28px 0; text-align:center; font-size:13.5px;">
+        ✦ Your Daily Grimoire is blank. Inscribe your daily habits below (LeetCode, Gym, Reading, Meditation) to begin earning permanent stats!
+      </div>`;
+    return;
+  }
+
+  fullEl.innerHTML = state.dailyQuests.map(q=>`
+    <div class="quest-row" style="padding:16px 12px;">
+      <div class="quest-check ${q.done?'done':''}" onclick="toggleDailyQuest('${q.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="quest-txt ${q.done?'completed':''}">
+        <b style="font-size:14.5px;">${q.title}</b>
+        <span>
+          <span style="color:${STAT_COLORS[q.stat]}">✦ Discipline: ${q.stat} +1</span>
+          <span>· Reward: +${q.coins} Gold</span>
+          <span>· Type: ${q.type==='timer'?'⚡ Study Timer':q.type==='log'?'🏋️ Gym Logger':'Tap Check-in'}</span>
+        </span>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="quest-xp">+${q.xp} XP</div>
+        ${q.type==='timer' ? `<button class="btn btn-ghost btn-sm" onclick="openFocusTimer('${q.title}')">Start Timer</button>`:''}
+        <button class="icon-btn" title="Remove Ritual" onclick="removeDailyQuest('${q.id}')" style="background:none; border:none; color:var(--muted); cursor:pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function toggleDailyQuest(id){
+  const q = state.dailyQuests.find(x=>x.id==id || x.id==='dq'+id);
+  if(!q) return;
+  
+  const willBeDone = !q.done;
+  q.done = willBeDone;
+  
+  if(willBeDone){
+    addXP(q.xp, q.coins, q.stat);
+    triggerToast(`✨ Sacred Ritual Complete! +${q.xp} XP, +${q.coins} Gold, +1 ${q.stat}!`);
+  }
+
+  renderDailyQuests();
+  renderDashboard();
+
+  const res = await apiFetch(`/daily-quests/${id}/toggle`, { method: 'POST' });
+  if (res && res.user) applyUserData(res.user);
+}
+
+async function removeDailyQuest(id){
+  state.dailyQuests = state.dailyQuests.filter(q=>q.id!==id);
+  renderDailyQuests();
+  renderDashboard();
+  await apiFetch(`/daily-quests/${id}`, { method: 'DELETE' });
+}
+
+async function addDailyHabit(){
+  const title = document.getElementById('nh-title').value.trim();
+  if(!title){ alert('Inscribe a ritual name first.'); return; }
+  const stat = document.getElementById('nh-stat').value;
+  const type = document.getElementById('nh-type').value;
+
+  const newQuest = {
+    id:'dq_'+Date.now(),
+    title,
+    stat,
+    xp:40,
+    coins:20,
+    done:false,
+    type,
+    tag: stat==='INT'?'Academics':stat==='STR'?'Fitness':stat==='AGI'?'Athletics':'Mindfulness'
+  };
+
+  state.dailyQuests.push(newQuest);
+  document.getElementById('nh-title').value = '';
+  renderDailyQuests();
+  renderDashboard();
+  triggerToast(`📜 New Daily Ritual inscribed: "${title}"!`);
+
+  await apiFetch('/daily-quests', {
+    method: 'POST',
+    body: JSON.stringify(newQuest)
+  });
+}
+
+/* ================================================================
+   12. SCHEDULED TASKS & TIMED BOUNTIES
+   ================================================================ */
+let bountyViewMode = 'grid';
+
+function switchBountyView(mode){
+  bountyViewMode = mode;
+  document.getElementById('btn-tab-grid').classList.toggle('active', mode==='grid');
+  document.getElementById('btn-tab-kanban').classList.toggle('active', mode==='kanban');
+  document.getElementById('bounty-view-grid').style.display = mode==='grid' ? 'grid' : 'none';
+  document.getElementById('bounty-view-kanban').style.display = mode==='kanban' ? 'grid' : 'none';
+  renderBounties();
+}
+
+function renderBounties(){
+  const urgencyFilter = document.getElementById('filter-urgency').value;
+
+  let list = [...state.scheduledBounties];
+  if(urgencyFilter !== 'all') list = list.filter(b=>getCountdownInfo(b.due).cls===urgencyFilter);
+
+  if(bountyViewMode === 'grid'){
+    const grid = document.getElementById('bounty-view-grid');
+    if(list.length === 0){
+      grid.innerHTML = '<div class="hint" style="grid-column:1/-1; text-align:center; padding:30px 0;">No active bounties or assignments inscribed on the board. Inscribe one below!</div>';
+      return;
+    }
+    grid.innerHTML = list.map(b=>{
+      const cd = getCountdownInfo(b.due);
+      const isDone = b.status === 'submitted';
+      return `
+        <div class="bounty-card frame ${b.isBoss?'boss-quest':''}" style="border-left-color:${CAT_COLOR[b.cat]}; opacity:${isDone?0.6:1};">
+          <div class="bounty-head">
+            <div>
+              <span class="bounty-course">${b.course}</span>
+              <div class="bounty-title">${b.title}</div>
+            </div>
+            ${b.isBoss ? `<span class="badge badge-gold">Boss Quest</span>` : `<span class="badge" style="background:${PRIORITY_COLOR[b.priority]}22; color:${PRIORITY_COLOR[b.priority]}; border:1px solid ${PRIORITY_COLOR[b.priority]}44;">${b.priority.toUpperCase()}</span>`}
+          </div>
+
+          <div style="font-size:12px; color:var(--muted); margin:8px 0;">
+            Status: <b style="color:var(--parchment); text-transform:uppercase;">${b.status}</b> · Reward: <b style="color:var(--gold-bright)">+${b.xp} XP / +${b.coins} Gold</b>
+          </div>
+
+          <div class="bounty-meta">
+            <div class="countdown-pill ${cd.cls}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>${cd.text}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${b.status !== 'todo' ? `<button class="btn btn-ghost btn-sm" onclick="moveBounty(${b.id}, -1)">← Back</button>` : ''}
+              ${b.status !== 'submitted' ? `<button class="btn btn-gold btn-sm" onclick="moveBounty(${b.id}, 1)">${b.status==='progress'?'Submit Bounty':'Advance →'}</button>` : '<span style="color:var(--ontrack); font-weight:700;">Conquered ✓</span>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    const kanban = document.getElementById('bounty-view-kanban');
+    const cols = [
+      { k:'todo', label:'To-Do (Unclaimed)' },
+      { k:'progress', label:'In Progress (Active Trials)' },
+      { k:'submitted', label:'Conquered / Submitted' }
+    ];
+
+    kanban.innerHTML = cols.map(col=>{
+      const items = list.filter(b=>b.status===col.k);
+      return `
+        <div>
+          <div class="kcol-head">
+            <b>${col.label}</b>
+            <span class="kcol-count">${items.length}</span>
+          </div>
+          <div class="kcol-body">
+            ${items.map(b=>{
+              const cd = getCountdownInfo(b.due);
+              return `
+                <div class="bounty-card frame" style="border-left-color:${CAT_COLOR[b.cat]}; padding:14px;">
+                  <div style="font-size:11px; font-family:var(--mono); color:var(--gold);">${b.course}</div>
+                  <b style="font-size:13.5px; display:block; margin:4px 0 8px;">${b.title}</b>
+                  <div class="countdown-pill ${cd.cls}" style="font-size:11px; margin-bottom:10px;">⏳ ${cd.text}</div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--hairline); padding-top:8px;">
+                    <span style="font-family:var(--mono); font-size:11px; color:var(--gold-bright);">+${b.xp} XP</span>
+                    <div style="display:flex; gap:4px;">
+                      ${col.k!=='todo' ? `<button class="btn btn-ghost btn-sm" style="padding:4px 8px;" onclick="moveBounty(${b.id},-1)">←</button>` : ''}
+                      ${col.k!=='submitted' ? `<button class="btn btn-gold btn-sm" style="padding:4px 8px;" onclick="moveBounty(${b.id},1)">→</button>` : ''}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('') || '<div class="hint">No bounties in this phase.</div>'}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+async function moveBounty(id, dir){
+  const b = state.scheduledBounties.find(x=>x.id==id);
+  if(!b) return;
+  const cols = ['todo', 'progress', 'submitted'];
+  const curIdx = cols.indexOf(b.status);
+  const nextIdx = curIdx + dir;
+  if(nextIdx >= 0 && nextIdx < cols.length){
+    b.status = cols[nextIdx];
+    if(b.status === 'submitted'){
+      addXP(b.xp, b.coins, b.cat.toUpperCase());
+      triggerToast(`🏆 Bounty Conquered: "${b.title}"! +${b.xp} XP and +${b.coins} Gold claimed.`);
+    }
+    renderBounties();
+    renderDashboard();
+
+    const res = await apiFetch(`/tasks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: b.status })
+    });
+    if (res && res.user) applyUserData(res.user);
+  }
+}
+
+let bountyIdCounter = 500;
+async function addScheduledBounty(){
+  const title = document.getElementById('nb-title').value.trim();
+  if(!title){ alert('Inscribe a bounty title first.'); return; }
+  const course = document.getElementById('nb-tag').value.trim() || 'General Academics';
+  let due = document.getElementById('nb-due').value;
+  if(!due){
+    const d = new Date(); d.setDate(d.getDate()+3);
+    due = d.toISOString().slice(0,16);
+  }
+  const cat = document.getElementById('nb-cat').value;
+  const priority = document.getElementById('nb-priority').value;
+  const isBoss = document.getElementById('nb-isboss').value === 'true';
+
+  const xp = isBoss ? 200 : priority==='high'?90 : priority==='med'?65 : 45;
+  const coins = isBoss ? 100 : priority==='high'?45 : priority==='med'?30 : 20;
+
+  const newBounty = {
+    id: ++bountyIdCounter,
+    title,
+    course,
+    due,
+    priority,
+    cat,
+    status:'todo',
+    isBoss,
+    xp,
+    coins
+  };
+
+  state.scheduledBounties.push(newBounty);
+  document.getElementById('nb-title').value = '';
+  document.getElementById('nb-tag').value = '';
+  renderBounties();
+  renderDashboard();
+  triggerToast(`⚔️ New Timed Bounty inscribed and synchronized with Calendar!`);
+
+  const res = await apiFetch('/tasks', {
+    method: 'POST',
+    body: JSON.stringify(newBounty)
+  });
+  if (res && res.task) {
+    newBounty.id = res.task.id;
+  }
+}
+
+/* ================================================================
+   13. FULL MULTI-VIEW CALENDAR (MONTH, WEEK, YEAR, QUIZZES)
+   ================================================================ */
+let currentCalView = 'month';
+let calViewingDate = new Date();
+
+function switchCalView(view){
+  currentCalView = view;
+  document.getElementById('vbtn-month').classList.toggle('active', view==='month');
+  document.getElementById('vbtn-week').classList.toggle('active', view==='week');
+  document.getElementById('vbtn-year').classList.toggle('active', view==='year');
+
+  document.getElementById('cal-view-month-container').style.display = view==='month' ? 'block' : 'none';
+  document.getElementById('cal-view-week-container').style.display = view==='week' ? 'grid' : 'none';
+  document.getElementById('cal-view-year-container').style.display = view==='year' ? 'grid' : 'none';
+
+  renderCalendar();
+}
+
+function changeCalDate(delta){
+  if(currentCalView === 'month'){
+    calViewingDate.setMonth(calViewingDate.getMonth() + delta);
+  } else if(currentCalView === 'week'){
+    calViewingDate.setDate(calViewingDate.getDate() + delta * 7);
+  } else if(currentCalView === 'year'){
+    calViewingDate.setFullYear(calViewingDate.getFullYear() + delta);
+  }
+  renderCalendar();
+}
+
+function jumpCalToday(){
+  calViewingDate = new Date();
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const year = calViewingDate.getFullYear();
+  const month = calViewingDate.getMonth();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  if(currentCalView === 'year'){
+    document.getElementById('cal-current-label').textContent = `Year ${year}`;
+  } else if(currentCalView === 'month'){
+    document.getElementById('cal-current-label').textContent = `${monthNames[month]} ${year}`;
+  } else {
+    document.getElementById('cal-current-label').textContent = `Week of ${monthNames[month]} ${calViewingDate.getDate()}, ${year}`;
+  }
+
+  // Combine calendarEvents and scheduled tasks due dates
+  const taskEvents = state.scheduledBounties.filter(b=>b.due).map(b=>({
+    id: 'task_'+b.id,
+    title: `[Due] ${b.title}`,
+    course: b.course,
+    date: b.due.slice(0,10),
+    time: b.due.includes('T') ? b.due.slice(11,16) : '23:59',
+    cat: b.cat,
+    eventType: 'deadline',
+    priority: b.priority,
+  }));
+
+  const allItems = [...state.calendarEvents, ...taskEvents];
+
+  if(currentCalView === 'month'){
+    renderMonthView(year, month, allItems);
+  } else if(currentCalView === 'week'){
+    renderWeekView(calViewingDate, allItems);
+  } else if(currentCalView === 'year'){
+    renderYearView(year, allItems);
+  }
+}
+
+function renderMonthView(year, month, items){
+  const grid = document.getElementById('cal-month-grid');
+  grid.innerHTML = '';
+
+  const firstDayIndex = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  // Previous month trailing days
+  for(let i = firstDayIndex - 1; i >= 0; i--){
+    const dayNum = daysInPrevMonth - i;
+    const cell = document.createElement('div');
+    cell.className = 'cal-mcell other-month';
+    cell.innerHTML = `<span class="cal-mcell-num">${dayNum}</span>`;
+    grid.appendChild(cell);
+  }
+
+  // Current month days
+  for(let day = 1; day <= daysInMonth; day++){
+    const dStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const cell = document.createElement('div');
+    cell.className = `cal-mcell ${dStr === todayStr ? 'today' : ''}`;
+    
+    let html = `<span class="cal-mcell-num">${day}</span>`;
+    
+    const dayItems = items.filter(e => e.date === dStr);
+    dayItems.forEach(item => {
+      const isQuiz = item.eventType === 'quiz' || item.eventType === 'exam';
+      const isDeadline = item.eventType === 'deadline' || item.eventType === 'boss_deadline';
+      const pillClass = isQuiz ? 'quiz-pill' : isDeadline ? 'deadline-pill' : item.eventType === 'gym' ? 'gym-pill' : item.eventType === 'study' ? 'study-pill' : 'lecture-pill';
+      
+      html += `
+        <div class="cal-item-pill ${pillClass}" onclick="openItemDetails('${item.title}', '${item.course}', '${item.date || ''}', '${item.time || ''}', '${item.notes || ''}')" title="${item.title} (${item.course})">
+          ${isQuiz ? '⚔️ ' : ''}${item.title}
+        </div>
+      `;
+    });
+
+    cell.innerHTML = html;
+    grid.appendChild(cell);
+  }
+
+  // Next month leading days to complete grid
+  const totalRendered = firstDayIndex + daysInMonth;
+  const nextMonthDays = totalRendered > 35 ? (42 - totalRendered) : (35 - totalRendered);
+  for(let day = 1; day <= nextMonthDays; day++){
+    const cell = document.createElement('div');
+    cell.className = 'cal-mcell other-month';
+    cell.innerHTML = `<span class="cal-mcell-num">${day}</span>`;
+    grid.appendChild(cell);
+  }
+}
+
+function renderWeekView(baseDate, items){
+  const grid = document.getElementById('cal-view-week-container');
+  const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const HOURS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+  
+  const start = new Date(baseDate);
+  start.setDate(baseDate.getDate() - baseDate.getDay());
+
+  const weekDates = [];
+  for(let i=0; i<7; i++){
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    weekDates.push(d.toISOString().slice(0,10));
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  let html = `<div class="cal-timecol"></div>`;
+  weekDates.forEach((dStr, idx) => {
+    html += `<div class="cal-head ${dStr===todayStr?'today':''}">${DAYS_SHORT[idx]} ${dStr.slice(8,10)}</div>`;
+  });
+
+  HOURS.forEach(h => {
+    html += `<div class="cal-time">${h}</div>`;
+    weekDates.forEach(dStr => {
+      const match = items.find(e => e.date === dStr && (e.time && e.time.startsWith(h.slice(0,2))));
+      const isQuiz = match && (match.eventType === 'quiz' || match.eventType === 'exam');
+      html += `<div class="cal-cell">${match ? `
+        <div class="cal-item-pill ${isQuiz?'quiz-pill':'lecture-pill'}" style="margin:4px;" onclick="openItemDetails('${match.title}', '${match.course}', '${match.date}', '${match.time}', '${match.notes||''}')">
+          <b>${isQuiz?'⚔️ ':''}${match.title}</b>
+          <span style="font-size:9px; opacity:0.85;">${match.course}</span>
+        </div>
+      ` : ''}</div>`;
+    });
+  });
+
+  grid.innerHTML = html;
+}
+
+function renderYearView(year, items){
+  const grid = document.getElementById('cal-view-year-container');
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  grid.innerHTML = '';
+
+  for(let m=0; m<12; m++){
+    const card = document.createElement('div');
+    card.className = 'year-month-card frame';
+    card.onclick = () => {
+      calViewingDate = new Date(year, m, 1);
+      switchCalView('month');
+    };
+
+    const daysInM = new Date(year, m + 1, 0).getDate();
+    const firstDay = new Date(year, m, 1).getDay();
+
+    let gridHtml = '';
+    ['S','M','T','W','T','F','S'].forEach(d => gridHtml += `<div class="ym-day" style="font-weight:700;">${d}</div>`);
+    for(let b=0; b<firstDay; b++) gridHtml += `<div class="ym-day"></div>`;
+
+    for(let d=1; d<=daysInM; d++){
+      const dStr = `${year}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dayItems = items.filter(e => e.date === dStr);
+      const hasQuiz = dayItems.some(e => e.eventType === 'quiz' || e.eventType === 'exam');
+      const hasEvent = dayItems.length > 0;
+
+      gridHtml += `<div class="ym-day ${hasQuiz?'has-quiz':hasEvent?'has-event':''}">${d}</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="year-month-title"><span>${monthNames[m]}</span> <span>→</span></div>
+      <div class="year-mini-grid">${gridHtml}</div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function openItemDetails(title, course, date, time, notes){
+  triggerToast(`📅 ${title} (${course}) · ${date} at ${time} ${notes ? '· Notes: ' + notes : ''}`);
+}
+
+async function addCalendarEvent(){
+  const title = document.getElementById('cal-title').value.trim();
+  if(!title){ alert('Give the event a title first.'); return; }
+  const course = document.getElementById('cal-course').value.trim() || 'General';
+  let date = document.getElementById('cal-date').value;
+  if(!date) date = new Date().toISOString().slice(0, 10);
+  const time = document.getElementById('cal-time').value || '09:00';
+  const eventType = document.getElementById('cal-event-type').value;
+  const cat = document.getElementById('cal-cat').value;
+
+  const newEvent = {
+    id: 'ce_'+Date.now(),
+    title,
+    course,
+    date,
+    time,
+    eventType,
+    cat,
+    notes: 'Inscribed on Arcane Schedule'
+  };
+
+  state.calendarEvents.push(newEvent);
+  document.getElementById('cal-title').value = '';
+  document.getElementById('cal-course').value = '';
+  renderCalendar();
+  renderDashboard();
+  triggerToast(`📅 Event sealed to Arcane Schedule: "${title}" on ${date}!`);
+
+  await apiFetch('/calendar', {
+    method: 'POST',
+    body: JSON.stringify(newEvent)
+  });
+}
+
+function openMarkQuizModal(){
+  const d = new Date(); d.setDate(d.getDate() + 3);
+  document.getElementById('mq-date').value = d.toISOString().slice(0, 10);
+  document.getElementById('mark-quiz-modal').classList.add('active');
+}
+
+function closeMarkQuizModal(){
+  document.getElementById('mark-quiz-modal').classList.remove('active');
+}
+
+async function submitMarkQuiz(){
+  const title = document.getElementById('mq-title').value.trim();
+  if(!title){ alert('Inscribe a quiz / exam title.'); return; }
+  const course = document.getElementById('mq-course').value.trim() || 'Academic Trial';
+  let date = document.getElementById('mq-date').value;
+  if(!date) date = new Date().toISOString().slice(0, 10);
+  const time = document.getElementById('mq-time').value || '14:00';
+  const priority = document.getElementById('mq-priority').value;
+  const notes = document.getElementById('mq-notes').value.trim() || 'Major Academic Trial';
+
+  const quizEvent = {
+    id: 'quiz_'+Date.now(),
+    title: `⚔️ ${title}`,
+    course,
+    date,
+    time,
+    eventType: 'quiz',
+    cat: 'int',
+    notes,
+    priority,
+  };
+
+  state.calendarEvents.push(quizEvent);
+  closeMarkQuizModal();
+  renderCalendar();
+  renderDashboard();
+  playFantasySound('levelup');
+  triggerToast(`⚔️ Quiz Crucible Marked: "${title}" on ${date}!`);
+
+  await apiFetch('/calendar', {
+    method: 'POST',
+    body: JSON.stringify(quizEvent)
+  });
+}
+
+/* ================================================================
+   14. CUSTOMIZABLE FOCUS GRIMOIRE STUDY TIMER
+   ================================================================ */
+let selectedTimerMinutes = 25;
+let timerRemaining = 25 * 60;
+let timerInterval = null;
+let timerRunning = false;
+
+function openFocusTimer(subject='Calculus II Deep Focus'){
+  if(subject) document.getElementById('timer-subject-input').value = subject;
+  document.getElementById('focus-timer-modal').classList.add('active');
+  setTimerDuration(selectedTimerMinutes);
+}
+
+function closeFocusTimer(){
+  document.getElementById('focus-timer-modal').classList.remove('active');
+}
+
+function setTimerDuration(mins){
+  mins = Math.max(1, parseInt(mins, 10) || 25);
+  selectedTimerMinutes = mins;
+  
+  if(!timerRunning){
+    timerRemaining = mins * 60;
+    updateTimerDisplay();
+  }
+
+  // Update preset chips
+  document.querySelectorAll('.timer-chip').forEach(c => {
+    c.classList.toggle('active', c.textContent.startsWith(`${mins}m`));
+  });
+
+  const customInput = document.getElementById('timer-custom-minutes');
+  if(customInput) customInput.value = mins;
+
+  // Update live XP & Gold yield preview
+  const estXP = Math.round(mins * 2.5);
+  const estGold = Math.round(mins * 0.8);
+  const statPts = mins >= 45 ? 2 : 1;
+  document.getElementById('timer-yield-text').innerHTML = `
+    Estimated Yield: <b style="color:var(--gold-bright)">+${estXP} INT XP</b>, <b style="color:var(--gold-bright)">+${estGold} Gold</b> &amp; <b style="color:var(--int)">+${statPts} INT</b>.
+  `;
+}
+
+function updateTimerDisplay(){
+  const m = Math.floor(timerRemaining / 60);
+  const s = timerRemaining % 60;
+  document.getElementById('timer-clock-text').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('btn-timer-toggle').textContent = 'Resume Session';
+  } else {
+    timerRunning = true;
+    document.getElementById('btn-timer-toggle').textContent = 'Pause Focus';
+    timerInterval = setInterval(async ()=>{
+      if(timerRemaining > 0){
+        timerRemaining--;
+        updateTimerDisplay();
+      } else {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        playFantasySound('complete');
+
+        const earnedXP = Math.round(selectedTimerMinutes * 2.5);
+        const earnedGold = Math.round(selectedTimerMinutes * 0.8);
+        const statPts = selectedTimerMinutes >= 45 ? 2 : 1;
+
+        addXP(earnedXP, earnedGold, 'INT');
+        if(statPts > 1) state.stats.INT = Math.min(100, (state.stats.INT || 0) + 1);
+
+        const subj = document.getElementById('timer-subject-input').value.trim() || 'Deep Study Session';
+        triggerToast(`🔮 Grimoire Focus Session Concluded! +${earnedXP} INT XP, +${earnedGold} Gold awarded.`);
+        resetTimer();
+        closeFocusTimer();
+
+        const res = await apiFetch('/timer/complete', {
+          method: 'POST',
+          body: JSON.stringify({ subject: subj, minutes: selectedTimerMinutes })
+        });
+        if (res && res.user) applyUserData(res.user);
+      }
+    }, 1000);
+  }
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerRemaining = selectedTimerMinutes * 60;
+  document.getElementById('btn-timer-toggle').textContent = 'Start Session';
+  updateTimerDisplay();
+}
+
+/* ================================================================
+   15. HIGH ARCHIVES (GRADES & WHAT-IF CALCULATOR)
+   ================================================================ */
+const COURSES = [
+  { name:'Data Structures & Algorithms', grade:'A', pct:94, credits:4 },
+  { name:'Organic Chemistry II', grade:'B+', pct:88, credits:4 },
+  { name:'Linear Algebra & Matrix Theory', grade:'A', pct:95, credits:3 },
+  { name:'World History: Ancient Empires', grade:'B', pct:84, credits:3 },
+  { name:'Philosophy: Ethics of Artificial Mind', grade:'A-', pct:90, credits:3 },
+];
+
+const MILESTONES = [
+  { t:"Dean's List of High Honours", d:'Achieved 3.7+ CGPA in the Arcanum', icon:'trophy' },
+  { t:'Boss Bounty: HCI Prototype', d:'Verified with photo proof +250 XP', icon:'star' },
+  { t:'50-Day Unbroken Habit Streak', d:'Unlocked the Sage Class Path', icon:'flame' },
+  { t:'LeetCode 100 Medium Problems', d:'Synced via public coding API', icon:'code' },
+];
+
+function gradeColor(g){
+  if(g.startsWith('A')) return 'var(--agi)';
+  if(g.startsWith('B')) return 'var(--dex)';
+  return 'var(--str)';
+}
+
+function renderRecords(){
+  const tbl = document.getElementById('grades-table');
+  tbl.innerHTML = `<tr><th>Course Grimoire</th><th>Credits</th><th>Score</th><th>Standing</th></tr>` +
+    COURSES.map(c=>`
+      <tr>
+        <td><b>${c.name}</b></td>
+        <td style="font-family:var(--mono)">${c.credits} cr</td>
+        <td style="font-family:var(--mono)">${c.pct}%</td>
+        <td><span class="grade-pill" style="background:${gradeColor(c.grade)}22; color:${gradeColor(c.grade)}; border-color:${gradeColor(c.grade)}44;">${c.grade}</span></td>
+      </tr>
+    `).join('');
+
+  document.getElementById('milestone-list').innerHTML = MILESTONES.map(m=>`
+    <div class="milestone">
+      <div class="milestone-icon">${milestoneIcon(m.icon)}</div>
+      <div><b>${m.t}</b><span>${m.d}</span></div>
+    </div>
+  `).join('');
+}
+
+function milestoneIcon(k){
+  const icons = {
+    trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M12 15v7M18 4H6v6a6 6 0 0 0 12 0V4Z"/></svg>',
+    star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2c1 3-2 4.5-2 7.5A4 4 0 0 0 14 14c1.8 0 3-1 3.4-2.3.9 1 1.6 2.4 1.6 4A7 7 0 0 1 5 16c0-4 3-5 3-8 1 1 1.5 2 1.5 3C10.5 7 12 5 12 2Z"/></svg>',
+    code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  };
+  return icons[k] || '✦';
+}
+
+function updateWhatIfCurrent(){
+  const val = document.getElementById('wi-course').value;
+  document.getElementById('wi-current').value = val;
+}
+
+async function calcWhatIf(){
+  const current = parseFloat(document.getElementById('wi-current').value);
+  const target = parseFloat(document.getElementById('wi-target').value);
+  const res = document.getElementById('wi-result');
+
+  if(isNaN(target)){
+    res.textContent = 'Please inscribe a target final exam percentage score.';
+    return;
+  }
+
+  const projected = (current * 0.7 + target * 0.3).toFixed(1);
+  let letter = projected >= 93 ? 'A' : projected >= 90 ? 'A-' : projected >= 87 ? 'B+' : projected >= 83 ? 'B' : 'B-';
+
+  res.innerHTML = `🔮 Scoring <b style="color:var(--gold-bright)">${target}%</b> on the final exam yields a projected course score of <b style="color:var(--gold-bright)">${projected}% (${letter})</b>.`;
+  playFantasySound('coin');
+
+  await apiFetch('/records/whatif', {
+    method: 'POST',
+    body: JSON.stringify({ currentPct: current, targetFinalPct: target })
+  });
+}
+
+/* ================================================================
+   16. HERO SHEET & CLASS RADAR MATRIX
+   ================================================================ */
+function renderRadarSVG(stats, size=280){
+  const cx = size/2, cy = size/2, R = size*0.38;
+  const maxVal = 100;
+  let rings = '';
+  [0.33, 0.66, 1].forEach(f=>{
+    const pts = pentagonPoints(cx,cy,R*f).map(p=>p.join(',')).join(' ');
+    rings += `<polygon points="${pts}" fill="none" stroke="#3d325a" stroke-width="1" stroke-dasharray="${f===1?'none':'2 2'}"/>`;
+  });
+
+  const outer = pentagonPoints(cx,cy,R);
+  let axes = '';
+  let labels = '';
+  outer.forEach((p,i)=>{
+    axes += `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="#3d325a" stroke-width="1"/>`;
+    const lp = pentagonPoints(cx,cy,R+24)[i];
+    const s = STAT_ORDER[i];
+    labels += `<text x="${lp[0]}" y="${lp[1]}" fill="${STAT_COLORS_HEX[s]}" font-family="JetBrains Mono" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle">${s}</text>`;
+  });
+
+  const statPts = STAT_ORDER.map((s,i)=>{
+    const v = Math.max(0.06, Math.min(stats[s] || 0, maxVal)/maxVal);
+    const a = (-90 + i*72) * Math.PI/180;
+    return [cx + R*v*Math.cos(a), cy + R*v*Math.sin(a)];
+  });
+  const statPoly = statPts.map(p=>p.join(',')).join(' ');
+  const dots = statPts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${STAT_COLORS_HEX[STAT_ORDER[i]]}" stroke="#140f21" stroke-width="1.5"/>`).join('');
+
+  return `<svg viewBox="0 0 ${size} ${size+20}" width="${size}" height="${size+20}">
+    ${rings}${axes}
+    <polygon points="${statPoly}" fill="rgba(226,170,70,0.18)" stroke="#e2aa46" stroke-width="2"/>
+    ${dots}
+    ${labels}
+  </svg>`;
+}
+
+function renderCharacter(){
+  document.getElementById('char-hero-name').textContent = state.name;
+  document.getElementById('char-hero-sub').textContent = `Level ${state.level} · ${state.className} (${state.classFocus}) · ${state.coins.toLocaleString()} Gold Coins`;
+  document.getElementById('radar-container').innerHTML = renderRadarSVG(state.stats, 280);
+
+  document.getElementById('char-stat-detail').innerHTML = STAT_ORDER.map(s=>`
+    <div class="stat-detail-row">
+      <div class="stat-swatch" style="background:${STAT_COLORS[s]}; color:${STAT_COLORS[s]};"></div>
+      <div class="stat-detail-name">${statFullName(s)}</div>
+      <div class="stat-detail-track"><div class="stat-detail-fill" style="width:${Math.min(state.stats[s]||0,100)}%; background:${STAT_COLORS[s]};"></div></div>
+      <div class="stat-detail-val">${state.stats[s]||0}</div>
+    </div>
+  `).join('');
+
+  const lib = document.getElementById('class-lib');
+  let unlockedCount = 0;
+  lib.innerHTML = CLASSES.map(c=>{
+    const unlocked = c.prestige
+      ? STAT_ORDER.every(s=>(state.stats[s]||0)>=30)
+      : (c.pair.length===1 ? (state.stats[c.pair[0]]||0)>=20 : c.pair.every(s=>(state.stats[s]||0)>=50));
+    if(unlocked) unlockedCount++;
+    const isCurrent = state.className === c.name.split(' / ')[0];
+
+    return `
+      <div class="lib-card frame ${unlocked?'unlocked':''} ${isCurrent?'current':''}" onclick="${unlocked ? `adoptClass('${c.name.split(' / ')[0]}','${c.pair.join(' + ')}')` : `triggerToast('🔒 Requires ${c.pair.join('+')} stats at ${c.pair.length===1?'20+':'50+'} to manifest')`}">
+        <div class="lc-icon" style="background:${statBg(c.pair)}22; color:${statBg(c.pair)}; border-color:${statBg(c.pair)}66;">${initialsFor(c.pair)}</div>
+        <b>${c.name.split(' / ')[0]}</b>
+        <span>${isCurrent ? '✦ Active' : unlocked ? 'Unlocked (Tap)' : 'Locked'}</span>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('class-lib-count').textContent = `${unlockedCount} / ${CLASSES.length} Manifested`;
+}
+
+async function adoptClass(name, focus){
+  state.className = name;
+  state.classFocus = focus;
+  renderTopbar();
+  renderCharacter();
+  playFantasySound('complete');
+  triggerToast(`⚔️ You have adopted the ${name} archetype! Active synergies engaged.`);
+
+  const res = await apiFetch('/character/adopt', {
+    method: 'POST',
+    body: JSON.stringify({ className: name, classFocus: focus })
+  });
+  if (res && res.user) applyUserData(res.user);
+}
+
+function statFullName(s){
+  return { INT:'Intelligence (Academics/Code)', STR:'Strength (Gym/Iron)', AGI:'Agility (Cardio/Speed)', RES:'Mental Resistance (Habits)', DEX:'Dexterity (Projects/Labs)' }[s];
+}
+
+function initialsFor(pair){ return pair.length>1 ? pair.map(p=>p[0]).join('') : pair[0].slice(0,2); }
+function statBg(pair){ return STAT_COLORS_HEX[pair[0]] || '#e2aa46'; }
+
+/* ================================================================
+   17. FAMILIAR COMPANION & MYSTIC BAZAAR
+   ================================================================ */
+async function feedFamiliar(){
+  if(state.coins < 30){
+    triggerToast('🪙 Insufficient gold in treasury (Requires 30 Gold).');
+    return;
+  }
+  state.coins -= 30;
+  state.familiar.affinity = Math.min(100, state.familiar.affinity + 16);
+  playFantasySound('coin');
+  
+  const isEgg = !state.familiar.hatched || state.familiar.icon === '🥚';
+  triggerToast(isEgg ? `🥚 Cosmic Egg absorbed quest energy! Nurtured at ${state.familiar.affinity}%.` : `🐉 ${state.familiar.name} nourished! Affinity at ${state.familiar.affinity}%.`);
+  
+  renderTopbar();
+  renderDashboard();
+
+  const res = await apiFetch('/familiar/feed', { method: 'POST' });
+  if (res && res.user) applyUserData(res.user);
+}
+
+function renderBazaar(){
+  document.getElementById('store-gold').textContent = `${state.coins.toLocaleString()} Gold`;
+  const grid = document.getElementById('bazaar-store-grid');
+  grid.innerHTML = state.bazaarItems.map(item=>`
+    <div class="bazaar-card frame">
+      <div class="bazaar-icon">${item.icon}</div>
+      <div class="bazaar-title">${item.name}</div>
+      <div class="bazaar-desc">${item.desc}</div>
+      <div class="bazaar-price">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.7c0-1.2 1.1-2.2 2.5-2.2s2.5.9 2.5 2c0 2.3-5 1.7-5 4 0 1.1 1.1 2 2.5 2s2.5-.9 2.5-2"/></svg>
+        <span>${item.price} Gold</span>
+      </div>
+      <button class="btn btn-gold btn-block btn-sm" onclick="buyBazaarItem('${item.id}')">Purchase</button>
+    </div>
+  `).join('');
+}
+
+async function buyBazaarItem(id){
+  const item = state.bazaarItems.find(x=>x.id===id);
+  if(!item) return;
+  if(state.coins < item.price){
+    triggerToast(`🪙 Insufficient gold! You need ${item.price - state.coins} more gold.`);
+    return;
+  }
+  state.coins -= item.price;
+  playFantasySound('coin');
+
+  if(item.type === 'potion'){
+    state.potions++;
+    triggerToast(`🧪 Mana Potion acquired! Streak shield count is now ${state.potions}.`);
+  } else if(item.type === 'xp'){
+    addXP(300, 0, 'INT');
+    triggerToast(`📜 Tome consumed! +300 XP and +2 INT awarded.`);
+  } else {
+    triggerToast(`✨ Purchased ${item.name}! Applied to your character matrix.`);
+  }
+
+  renderTopbar();
+  renderBazaar();
+
+  const res = await apiFetch('/bazaar/buy', {
+    method: 'POST',
+    body: JSON.stringify({ itemId: id })
+  });
+  if (res && res.user) applyUserData(res.user);
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+renderTopbar();
+</script>
+</body>
+</html>
