@@ -1,0 +1,22 @@
+{
+  "name": "codex-3d-landing",
+  "version": "2.0.0",
+  "description": "3D Effect Scrolling Animated Web App Landing Page for CODEX RPG Academic Tracker",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx -y serve . -l 3000",
+    "start": "npx -y serve .",
+    "serve": "npx -y http-server -p 8080 -c-1",
+    "build": "echo Project is static and ready to deploy."
+  },
+  "keywords": [
+    "threejs",
+    "webgl",
+    "3d-animation",
+    "gamified-tracker",
+    "rpg-academics",
+    "scrolling-effect"
+  ],
+  "author": "CODEX RPG",
+  "license": "MIT"
+}
