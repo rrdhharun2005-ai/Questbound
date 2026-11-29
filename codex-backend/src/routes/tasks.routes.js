@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { serializeTask, serializeUser } = require('../utils/serialize');
-const { computeCompletionGains } = require('../utils/xp');
+const { computeCompletionGains, computeCompletionDeductions } = require('../utils/xp');
 
 const router = express.Router();
 const VALID_STATUS = ['todo', 'progress', 'submitted'];
@@ -27,15 +27,14 @@ function getCountdownMeta(dueStr) {
 router.get('/', requireAuth, (req, res) => {
   let tasks = db.prepare('SELECT * FROM tasks WHERE user_id = ? ORDER BY due ASC, created_at DESC').all(req.user.id);
 
-  // If user has no tasks yet, seed initial academic bounties
-  if (tasks.length === 0) {
+  // Only seed demo tasks for the demo hero account
+  if (tasks.length === 0 && (req.user.email === 'hero@codex.app' || req.user.email === 'scholar@arcanum.edu')) {
     const seed = [
-      { title: 'Calculus II Problem Set 4', course: 'Calculus II', due: new Date(Date.now() + 86400000).toISOString().slice(0, 16), priority: 'high', cat: 'int', status: 'todo', is_boss: 0, xp: 85, coins: 45 },
-      { title: 'Thermodynamics Ch. 6 Lab Report', course: 'Physics', due: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16), priority: 'high', cat: 'dex', status: 'progress', is_boss: 1, xp: 160, coins: 80 },
+      { title: 'Calculus II Homework Problem Set 4', course: 'Calculus II', due: new Date(Date.now() + 86400000).toISOString().slice(0, 16), priority: 'high', cat: 'int', status: 'todo', is_boss: 0, xp: 85, coins: 45 },
+      { title: 'Thermodynamics Physics Lab Report', course: 'Physics', due: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16), priority: 'high', cat: 'dex', status: 'progress', is_boss: 1, xp: 160, coins: 80 },
       { title: 'DSA Practice: Graph Dijkstra Analysis', course: 'DSA Practice', due: new Date(Date.now() + 86400000 * 4).toISOString().slice(0, 16), priority: 'med', cat: 'int', status: 'progress', is_boss: 0, xp: 65, coins: 30 },
       { title: 'Titration Acid-Base Lab Synthesis', course: 'Chemistry', due: new Date(Date.now() + 86400000 * 6).toISOString().slice(0, 16), priority: 'med', cat: 'dex', status: 'todo', is_boss: 0, xp: 70, coins: 35 },
-      { title: 'HCI Capstone Prototype Submission', course: 'Project Lab', due: new Date(Date.now() - 3600000).toISOString().slice(0, 16), priority: 'high', cat: 'dex', status: 'submitted', is_boss: 1, xp: 250, coins: 120 },
-      { title: 'Philosophy of AI Ethics Essay', course: 'Philosophy', due: new Date(Date.now() + 86400000 * 8).toISOString().slice(0, 16), priority: 'low', cat: 'int', status: 'todo', is_boss: 0, xp: 50, coins: 25 },
+      { title: 'HCI Capstone Final Prototype Submission', course: 'Project Lab', due: new Date(Date.now() - 3600000).toISOString().slice(0, 16), priority: 'high', cat: 'dex', status: 'submitted', is_boss: 1, xp: 250, coins: 120 },
     ];
     const insert = db.prepare('INSERT INTO tasks (user_id, title, course, tag, due, priority, cat, status, is_boss, xp, coins) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     seed.forEach(t => insert.run(req.user.id, t.title, t.course, t.course, t.due, t.priority, t.cat, t.status, t.is_boss, t.xp, t.coins));
@@ -93,7 +92,7 @@ router.post('/', requireAuth, (req, res) => {
   });
 });
 
-// PATCH /api/tasks/:id - Advance or move task status (todo -> progress -> submitted)
+// PATCH /api/tasks/:id - Advance or move task status (todo -> progress -> submitted) with reward anti-exploit
 router.patch('/:id', requireAuth, (req, res) => {
   const task = db.prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
   if (!task) return res.status(404).json({ error: 'Task not found' });
@@ -106,7 +105,7 @@ router.patch('/:id', requireAuth, (req, res) => {
   let gains = null;
   const wasSubmitted = task.status === 'submitted';
   const willBeSubmitted = status === 'submitted';
-  const completedAt = willBeSubmitted ? new Date().toISOString() : task.completed_at;
+  const completedAt = willBeSubmitted ? new Date().toISOString() : (status && status !== 'submitted' ? null : task.completed_at);
 
   db.prepare(`
     UPDATE tasks SET
@@ -133,6 +132,7 @@ router.patch('/:id', requireAuth, (req, res) => {
 
   let user = req.user;
   if (!wasSubmitted && willBeSubmitted) {
+    // Award XP, coins, and stat
     const priorityKey = task.is_boss ? 'boss' : task.priority;
     const g = computeCompletionGains(user, priorityKey, task.cat, task.xp, task.coins);
     
@@ -146,6 +146,22 @@ router.patch('/:id', requireAuth, (req, res) => {
       statGain: g.statGain,
       cat: task.cat,
       leveledUp: g.leveledUp,
+    };
+  } else if (wasSubmitted && status && status !== 'submitted') {
+    // Task was un-submitted / moved back! Deduct previously awarded rewards to prevent infinite farming
+    const priorityKey = task.is_boss ? 'boss' : task.priority;
+    const d = computeCompletionDeductions(user, priorityKey, task.cat, task.xp, task.coins);
+
+    db.prepare(`UPDATE users SET xp = ?, xp_max = ?, level = ?, coins = ?, ${d.statCol} = ? WHERE id = ?`)
+      .run(d.xp, d.xpMax, d.level, d.coins, d.statValue, user.id);
+
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    gains = {
+      xpDeduct: d.xpDeduct,
+      coinsDeduct: d.coinsDeduct,
+      statDeduct: d.statDeduct,
+      cat: task.cat,
+      isDeduction: true,
     };
   }
 

@@ -31,17 +31,18 @@ function pctToLetter(pct) {
   return 'F';
 }
 
-// GET /api/records/courses - Fetch all courses and calculate GPA
+// GET /api/records/courses - Fetch all courses and calculate GPA (Clean slate for new users)
 router.get('/courses', requireAuth, (req, res) => {
   let courses = db.prepare('SELECT * FROM courses WHERE user_id = ?').all(req.user.id);
 
-  if (courses.length === 0) {
+  // Only seed demo courses for demo hero account
+  if (courses.length === 0 && (req.user.email === 'hero@codex.app' || req.user.email === 'scholar@arcanum.edu')) {
     const seed = [
       { name: 'Data Structures & Algorithms', grade: 'A', current_pct: 94, credits: 4, final_weight: 0.3 },
       { name: 'Organic Chemistry II', grade: 'B+', current_pct: 88, credits: 4, final_weight: 0.3 },
       { name: 'Linear Algebra & Matrix Theory', grade: 'A', current_pct: 95, credits: 3, final_weight: 0.3 },
-      { name: 'World History: Ancient Empires', grade: 'B', current_pct: 84, credits: 3, final_weight: 0.3 },
-      { name: 'Philosophy: Ethics of Artificial Mind', grade: 'A-', current_pct: 90, credits: 3, final_weight: 0.3 },
+      { name: 'World History: Modern Civilizations', grade: 'B', current_pct: 84, credits: 3, final_weight: 0.3 },
+      { name: 'Philosophy: Ethics of AI', grade: 'A-', current_pct: 90, credits: 3, final_weight: 0.3 },
     ];
     const insert = db.prepare('INSERT INTO courses (user_id, name, grade, current_pct, credits, final_weight) VALUES (?, ?, ?, ?, ?, ?)');
     seed.forEach(c => insert.run(req.user.id, c.name, c.grade, c.current_pct, c.credits, c.final_weight));
@@ -63,19 +64,19 @@ router.get('/courses', requireAuth, (req, res) => {
     };
   });
 
-  const gpa = totalCredits > 0 ? (totalQualityPoints / totalCredits).toFixed(2) : 3.74;
+  const gpa = totalCredits > 0 ? (totalQualityPoints / totalCredits).toFixed(2) : null;
 
   res.json({
     courses: withGrades,
-    gpa: parseFloat(gpa),
-    standing: parseFloat(gpa) >= 3.7 ? "High Honours · Dean's List Tier" : "Good Standing",
+    gpa: gpa ? parseFloat(gpa) : null,
+    standing: gpa ? (parseFloat(gpa) >= 3.7 ? "High Honours · Dean's List Tier" : "Good Academic Standing") : "No courses added yet",
     totalCredits,
   });
 });
 
-// POST /api/records/courses - Inscribe new course grimoire
+// POST /api/records/courses - Add course entered by user
 router.post('/courses', requireAuth, (req, res) => {
-  const { name, currentPct = 90, credits = 4, finalWeight = 0.3 } = req.body;
+  const { name, currentPct = 90, credits = 3, finalWeight = 0.3 } = req.body;
   if (!name) return res.status(400).json({ error: 'name is required' });
 
   const grade = pctToLetter(currentPct);
@@ -85,6 +86,13 @@ router.post('/courses', requireAuth, (req, res) => {
 
   const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(info.lastInsertRowid);
   res.status(201).json({ course: serializeCourse(course) });
+});
+
+// DELETE /api/records/courses/:id
+router.delete('/courses/:id', requireAuth, (req, res) => {
+  const info = db.prepare('DELETE FROM courses WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id);
+  if (info.changes === 0) return res.status(404).json({ error: 'Course not found' });
+  res.status(204).end();
 });
 
 // POST /api/records/whatif - Calculate "What-If" final exam projection
@@ -120,12 +128,12 @@ router.post('/whatif', requireAuth, (req, res) => {
 router.get('/milestones', requireAuth, (req, res) => {
   let rows = db.prepare('SELECT * FROM milestones WHERE user_id = ? ORDER BY achieved_at DESC').all(req.user.id);
   
-  if (rows.length === 0) {
+  if (rows.length === 0 && (req.user.email === 'hero@codex.app' || req.user.email === 'scholar@arcanum.edu')) {
     const seed = [
-      { title: "Dean's List of High Honours", description: 'Achieved 3.7+ CGPA in the Arcanum', icon: 'trophy' },
-      { title: 'Boss Bounty: HCI Prototype', description: 'Verified with photo proof +250 XP', icon: 'star' },
+      { title: "Dean's List of High Honours", description: 'Achieved 3.7+ CGPA in semester', icon: 'trophy' },
+      { title: 'Major Capstone Project Submitted', description: 'Verified submission with bonus +250 XP', icon: 'star' },
       { title: '50-Day Unbroken Habit Streak', description: 'Unlocked the Sage Class Path', icon: 'flame' },
-      { title: 'LeetCode 100 Medium Problems', description: 'Synced via public coding API', icon: 'code' },
+      { title: 'LeetCode 100 Medium Problems', description: 'Coding mastery milestone', icon: 'code' },
     ];
     const insert = db.prepare('INSERT INTO milestones (user_id, title, description, icon) VALUES (?, ?, ?, ?)');
     seed.forEach(m => insert.run(req.user.id, m.title, m.description, m.icon));

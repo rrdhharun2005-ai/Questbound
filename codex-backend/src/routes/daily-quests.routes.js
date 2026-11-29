@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { serializeDailyQuest, serializeUser } = require('../utils/serialize');
-const { computeCompletionGains } = require('../utils/xp');
+const { computeCompletionGains, computeCompletionDeductions } = require('../utils/xp');
 
 const router = express.Router();
 
@@ -11,12 +11,12 @@ router.get('/', requireAuth, (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
   let quests = db.prepare('SELECT * FROM daily_quests WHERE user_id = ? ORDER BY id ASC').all(req.user.id);
 
-  // If user has no daily quests yet, seed standard default dark fantasy rituals
-  if (quests.length === 0) {
+  // Only seed demo daily quests for the demo hero account
+  if (quests.length === 0 && (req.user.email === 'hero@codex.app' || req.user.email === 'scholar@arcanum.edu')) {
     const seed = [
-      { title: 'Solve 1 Medium LeetCode DSA Arena', stat: 'INT', xp: 45, coins: 20, done: 1, type: 'timer', tag: 'Coding' },
-      { title: 'Gym Iron Session (Push Hypertrophy)', stat: 'STR', xp: 50, coins: 25, done: 1, type: 'log', tag: 'Fitness' },
-      { title: '15m Stoic Meditation & Journaling', stat: 'RES', xp: 35, coins: 15, done: 1, type: 'check', tag: 'Mindfulness' },
+      { title: 'Solve 1 Medium LeetCode Coding Problem', stat: 'INT', xp: 45, coins: 20, done: 1, type: 'timer', tag: 'Coding' },
+      { title: 'Gym Workout (Chest & Triceps Push Split)', stat: 'STR', xp: 50, coins: 25, done: 1, type: 'log', tag: 'Fitness' },
+      { title: '15m Stoic Meditation & Evening Journaling', stat: 'RES', xp: 35, coins: 15, done: 1, type: 'check', tag: 'Mindfulness' },
       { title: 'Review Organic Chemistry Reaction Mechanisms', stat: 'INT', xp: 40, coins: 20, done: 0, type: 'timer', tag: 'Academics' },
       { title: '2km Evening Cadence Run', stat: 'AGI', xp: 40, coins: 15, done: 0, type: 'check', tag: 'Athletics' },
     ];
@@ -25,7 +25,8 @@ router.get('/', requireAuth, (req, res) => {
     quests = db.prepare('SELECT * FROM daily_quests WHERE user_id = ? ORDER BY id ASC').all(req.user.id);
   }
 
-  // Daily reset check: if last_completed_date was before today, done should be reset to 0
+  // Daily reset check: if last_completed_date was before today, reset done to 0 for the new day
+  // (Note: this is a new day start, NOT a user uncheck, so NO rewards are deducted)
   quests.forEach(q => {
     if (q.last_completed_date && q.last_completed_date !== today && q.done === 1) {
       db.prepare('UPDATE daily_quests SET done = 0 WHERE id = ?').run(q.id);
@@ -60,14 +61,15 @@ router.post('/', requireAuth, (req, res) => {
   res.status(201).json({ quest: serializeDailyQuest(quest) });
 });
 
-// POST /api/daily-quests/:id/toggle - Toggle completion status
+// POST /api/daily-quests/:id/toggle - Toggle completion status (with anti-exploit reward adjustments)
 router.post('/:id/toggle', requireAuth, (req, res) => {
   const quest = db.prepare('SELECT * FROM daily_quests WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
   if (!quest) return res.status(404).json({ error: 'Daily quest not found' });
 
   const today = new Date().toISOString().slice(0, 10);
-  const willBeDone = !quest.done;
-  const lastCompletedDate = willBeDone ? today : quest.last_completed_date;
+  const wasDone = Boolean(quest.done);
+  const willBeDone = !wasDone;
+  const lastCompletedDate = willBeDone ? today : null;
 
   db.prepare('UPDATE daily_quests SET done = ?, last_completed_date = ? WHERE id = ?')
     .run(willBeDone ? 1 : 0, lastCompletedDate, quest.id);
@@ -88,6 +90,20 @@ router.post('/:id/toggle', requireAuth, (req, res) => {
       stat: quest.stat,
       statGain: 1,
       leveledUp: g.leveledUp,
+    };
+  } else if (wasDone) {
+    // Task was unchecked! Deduct the previously granted rewards to prevent infinite coin/XP farming
+    const d = computeCompletionDeductions(user, 'med', quest.stat, quest.xp, quest.coins, 1);
+    db.prepare(`UPDATE users SET xp = ?, xp_max = ?, level = ?, coins = ?, ${d.statCol} = ? WHERE id = ?`)
+      .run(d.xp, d.xpMax, d.level, d.coins, d.statValue, user.id);
+
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    gains = {
+      xpDeduct: d.xpDeduct,
+      coinsDeduct: d.coinsDeduct,
+      stat: quest.stat,
+      statDeduct: 1,
+      isDeduction: true,
     };
   }
 

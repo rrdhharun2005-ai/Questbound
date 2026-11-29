@@ -32,4 +32,36 @@ function computeCompletionGains(user, priority = 'med', cat = 'int', customXp = 
   return { xp, xpMax, level, coins, leveledUp, xpGain, coinsGain, statGain, statCol, statValue };
 }
 
-module.exports = { XP_BY_PRIORITY, STAT_GAIN_BY_PRIORITY, STAT_COLUMN, nextXpMax, computeCompletionGains };
+// Deducts XP, coins, and stat point when a task is unchecked or un-submitted
+function computeCompletionDeductions(user, priority = 'med', cat = 'int', customXp = null, customCoins = null, customStatGain = null) {
+  const xpDeduct = customXp !== null ? customXp : (XP_BY_PRIORITY[priority] || XP_BY_PRIORITY.med);
+  const statDeduct = customStatGain !== null ? customStatGain : (STAT_GAIN_BY_PRIORITY[priority] || STAT_GAIN_BY_PRIORITY.med);
+  const coinsDeduct = customCoins !== null ? customCoins : (priority === 'high' ? 45 : priority === 'boss' ? 100 : 20);
+  const statCol = STAT_COLUMN[cat.toUpperCase()] || 'stat_int';
+
+  let coins = Math.max(0, user.coins - coinsDeduct);
+  let xp = user.xp - xpDeduct;
+  let level = user.level;
+  let xpMax = user.xp_max || nextXpMax(level);
+
+  // If XP drops below 0, gracefully downlevel or floor at 0
+  while (xp < 0 && level > 1) {
+    level -= 1;
+    xpMax = nextXpMax(level);
+    xp += xpMax;
+  }
+  if (xp < 0) xp = 0;
+
+  const statValue = Math.max(0, (user[statCol] || 0) - statDeduct);
+
+  return { xp, xpMax, level, coins, statCol, statValue, xpDeduct, coinsDeduct, statDeduct };
+}
+
+module.exports = {
+  XP_BY_PRIORITY,
+  STAT_GAIN_BY_PRIORITY,
+  STAT_COLUMN,
+  nextXpMax,
+  computeCompletionGains,
+  computeCompletionDeductions,
+};
