@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Secrets and local configuration
+.env
+.env.local
+*.env
+
+# Database files (the schema is created on first launch)
+*.db
+*.db-wal
+*.db-shm
+
+# Python virtualenv
+venv/
+.venv/
+__pycache__/
+
+# Build output
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS cruft
+.DS_Store
+Thumbs.db

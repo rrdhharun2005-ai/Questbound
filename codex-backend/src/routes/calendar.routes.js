@@ -2,7 +2,6 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { serializeEvent } = require('../utils/serialize');
-const { computeCompletionGains, computeCompletionDeductions } = require('../utils/xp');
 
 const router = express.Router();
 

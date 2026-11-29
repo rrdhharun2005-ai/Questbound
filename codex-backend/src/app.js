@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 
@@ -34,7 +35,25 @@ app.use('/api/timer', timerRoutes);
 app.use('/api/campaigns', campaignRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-app.use((req, res) => res.status(404).json({ error: 'Endpoint not found in Codex Arcanum' }));
+/* ------------------------------------------------------------------
+   Frontend
+   The app ships as a single index.html at the repository root, so the
+   API server hands it out too: one origin, one command, no CORS.
+   Every mount below is named explicitly rather than serving the repo
+   root, because the root also contains codex-backend/data/codex.db
+   (password hashes) and the Python venv, which must never be reachable
+   over HTTP.
+   ------------------------------------------------------------------ */
+const ROOT = path.join(__dirname, '..', '..');
+const sendIndex = (req, res) => res.sendFile(path.join(ROOT, 'index.html'));
+
+app.get('/', sendIndex);
+app.get('/index.html', sendIndex);
+app.use('/assets', express.static(path.join(ROOT, 'assets')));
+app.use('/landing', express.static(path.join(ROOT, 'codex-3d-landing')));
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found in Codex Arcanum' }));
+app.use((req, res) => res.status(404).type('text/plain').send('Not found'));
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {

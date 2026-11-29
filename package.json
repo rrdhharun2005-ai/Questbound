@@ -1,16 +1,19 @@
 {
-  "name": "gamified-academic-tracker",
+  "name": "questbound",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Questbound - a gamified academic and life RPG tracker. Habits, deadlines, grades and a focus timer that award XP, gold and stat points.",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "setup": "npm --prefix codex-backend install",
+    "start": "node codex-backend/src/index.js",
+    "dev": "npm --prefix codex-backend run dev",
+    "test": "node test/auth-flow.test.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rrdhharun2005-ai/Questbound.git"
   },
-  "keywords": [],
+  "keywords": ["gamification", "habit-tracker", "student", "rpg", "express", "sqlite"],
   "author": "",
   "license": "ISC",
   "type": "commonjs",

@@ -13,13 +13,39 @@ REST API for the **Codex Dark Fantasy Academic & Life RPG Tracker** (Sacred Dail
 ```bash
 cd codex-backend
 npm install
-cp .env.example .env      # configure PORT and JWT_SECRET
+cp .env.example .env      # set PORT and a real JWT_SECRET
 npm start                 # or: npm run dev (nodemon auto-restart)
 ```
 
-The server listens on `http://localhost:4000` by default. The SQLite database is automatically generated at `./data/codex.db` on first launch.
+Or from the repository root: `npm run setup && npm start`.
+
+The server listens on `http://localhost:4000` by default and **also serves the
+frontend** (`index.html` at `/`, `assets/` at `/assets`, the standalone landing
+page at `/landing`), so the whole app runs from one origin with no CORS. Those
+mounts are named explicitly rather than serving the repository root, because the
+root also holds `data/codex.db` and the Python virtualenv, which must never be
+reachable over HTTP.
+
+The SQLite database is automatically generated at `./data/codex.db` on first launch.
 
 Health check: `GET /api/health`
+
+### JWT_SECRET
+
+`JWT_SECRET` must be at least 32 characters and must not be a known placeholder
+value. If it is missing or weak the server generates a random one and warns,
+which logs everyone out on each restart. Under `NODE_ENV=production` it refuses
+to start instead, so a deployment cannot sign tokens that anyone holding a copy
+of this repository could forge.
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+### Tests
+
+`npm test` from the repository root runs the auth and session end-to-end checks
+against a backend on a throwaway port and database.
 
 ## Project Structure
 

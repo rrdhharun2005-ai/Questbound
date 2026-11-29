@@ -792,6 +792,30 @@
     display:flex; align-items:center; gap:10px; animation:slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   @keyframes slideIn{from{transform:translateX(100px); opacity:0;} to{transform:translateX(0); opacity:1;}}
+
+  /* Inline auth failures: wrong password, email already taken, server down. */
+  .auth-error{
+    background:rgba(239,68,68,0.12); border:1px solid var(--urgent); border-left-width:3px;
+    border-radius:var(--radius); padding:10px 14px; margin-bottom:16px;
+    color:#ffd9d9; font-family:var(--body); font-size:12.5px; line-height:1.5;
+  }
+  .auth-error[hidden]{ display:none; }
+
+  /* Shown whenever the backend is unreachable, so the app can never look
+     healthy while silently saving nothing. */
+  #offline-banner{
+    position:fixed; top:0; left:0; right:0; z-index:10000;
+    background:linear-gradient(135deg, #5b1111 0%, #2a0a0a 100%);
+    border-bottom:1px solid var(--urgent);
+    color:#ffe2e2; font-family:var(--body); font-size:12.5px; letter-spacing:.01em;
+    padding:9px 18px; text-align:center;
+    box-shadow:0 6px 20px rgba(0,0,0,0.6);
+  }
+  #offline-banner[hidden]{ display:none; }
+  #offline-banner code{
+    font-family:var(--mono); font-size:11.5px;
+    background:rgba(0,0,0,0.4); padding:1px 5px; border-radius:3px;
+  }
 </style>
 </head>
 <body class="theme-twilight">
@@ -799,6 +823,10 @@
 <canvas id="clouds-canvas"></canvas>
 <canvas id="ambient-canvas"></canvas>
 <div class="castle-pillars-backdrop"></div>
+<div id="offline-banner" role="status" hidden>
+  <b>Offline</b> — cannot reach the Codex server, so nothing you do is being saved.
+  <span style="opacity:.75">Start it with <code>cd codex-backend &amp;&amp; npm start</code>, then reload.</span>
+</div>
 <div id="toast-container"></div>
 
 <!-- ============================================================ 1. FRONT PAGE (INTERACTIVE 3D FLOATING CASTLE & SAKURA FOREST) ============================================================ -->
@@ -869,19 +897,20 @@
             <small style="color:var(--gold-bright)">Start with 0 Stats</small>
           </div>
           
+          <div class="auth-error" id="landing-error" role="alert" hidden></div>
           <form onsubmit="event.preventDefault(); submitLogin();">
             <div class="field" style="margin-bottom:10px;">
-              <input id="li-email" type="email" placeholder="student@university.edu" value="hero@codex.app" required>
+              <input id="li-email" type="email" placeholder="student@university.edu" autocomplete="email" required>
             </div>
             <div class="field" style="margin-bottom:12px;">
-              <input id="li-pass" type="password" placeholder="••••••••" value="hero123" required>
+              <input id="li-pass" type="password" placeholder="••••••••" autocomplete="current-password" required>
             </div>
             <button class="btn btn-gold btn-block" type="submit">✦ Log In to Tracker ✦</button>
           </form>
 
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:12.5px;">
             <button class="btn btn-ghost btn-sm" style="font-size:11.5px;" onclick="showView('signup')">+ New Account (0 Stats)</button>
-            <button class="btn btn-ghost btn-sm" style="font-size:11.5px; border-color:var(--hairline-gold);" onclick="document.getElementById('li-email').value='hero@codex.app'; submitLogin();">⚔️ Test Demo (Lvl 12)</button>
+            <button class="btn btn-ghost btn-sm" style="font-size:11.5px; border-color:var(--hairline-gold);" onclick="loginAsDemo()">⚔️ Test Demo (Lvl 12)</button>
           </div>
         </div>
       </div>
@@ -903,17 +932,21 @@
       <div id="sigil-login" class="sigil" style="margin:0 auto 12px;"></div>
       <div style="font-size:36px; text-align:center; font-family:var(--disp); color:var(--gold-bright); text-shadow:2px 2px 0 #000;">CODEX</div>
       <div style="text-align:center; font-size:13px; color:var(--muted); margin-bottom:24px;">Log in to continue your academic quest</div>
+      <div class="auth-error" id="login-error" role="alert" hidden></div>
       <form onsubmit="event.preventDefault(); submitLogin();">
         <div class="field">
           <label for="li-email-2">Email Address</label>
-          <input id="li-email-2" type="email" placeholder="student@university.edu" value="hero@codex.app" required oninput="document.getElementById('li-email').value=this.value">
+          <input id="li-email-2" type="email" placeholder="student@university.edu" autocomplete="email" required oninput="document.getElementById('li-email').value=this.value">
         </div>
         <div class="field">
           <label for="li-pass-2">Password</label>
-          <input id="li-pass-2" type="password" placeholder="••••••••" value="hero123" required oninput="document.getElementById('li-pass').value=this.value">
+          <input id="li-pass-2" type="password" placeholder="••••••••" autocomplete="current-password" required oninput="document.getElementById('li-pass').value=this.value">
         </div>
         <button class="btn btn-gold btn-block" type="submit">✦ Log In ✦</button>
       </form>
+      <div style="text-align:center; margin-top:14px;">
+        <button class="btn btn-ghost btn-sm" style="font-size:11.5px; border-color:var(--hairline-gold);" onclick="loginAsDemo()">⚔️ Try the demo account (Lvl 12)</button>
+      </div>
       <div style="display:flex; justify-content:space-between; margin-top:18px; font-size:12.5px;">
         <button class="btn btn-ghost btn-sm" onclick="showView('landing')">← Back Home</button>
         <button class="btn btn-ghost btn-sm" onclick="showView('signup')">Create Account (0 Stats)</button>
@@ -930,10 +963,11 @@
       <div id="sigil-signup" class="sigil" style="margin:0 auto 12px;"></div>
       <div style="font-size:36px; text-align:center; font-family:var(--disp); color:var(--gold-bright); text-shadow:2px 2px 0 #000;">NOVICE INITIATION</div>
       <div style="text-align:center; font-size:13px; color:var(--muted); margin-bottom:24px;">Create your character and begin with 0 stats.</div>
-      <form onsubmit="event.preventDefault(); showView('onboard-novice');">
-        <div class="field"><label for="su-name">Your Name / Username</label><input id="su-name" type="text" placeholder="e.g. Alex Rivera" required></div>
-        <div class="field"><label for="su-email">Email Address</label><input id="su-email" type="email" placeholder="student@university.edu" required></div>
-        <div class="field"><label for="su-pass">Create Password</label><input id="su-pass" type="password" placeholder="Min 6 characters" minlength="6" required></div>
+      <div class="auth-error" id="signup-error" role="alert" hidden></div>
+      <form onsubmit="event.preventDefault(); showAuthError('signup',''); showView('onboard-novice');">
+        <div class="field"><label for="su-name">Your Name / Username</label><input id="su-name" type="text" placeholder="e.g. Alex Rivera" autocomplete="name" required></div>
+        <div class="field"><label for="su-email">Email Address</label><input id="su-email" type="email" placeholder="student@university.edu" autocomplete="email" required></div>
+        <div class="field"><label for="su-pass">Create Password</label><input id="su-pass" type="password" placeholder="Min 6 characters" minlength="6" autocomplete="new-password" required></div>
         <button class="btn btn-gold btn-block" type="submit">Continue to Setup →</button>
       </form>
       <div style="display:flex; justify-content:space-between; margin-top:18px; font-size:12.5px;">
@@ -1061,6 +1095,7 @@
           <div class="bell-dot" id="tb-bell-dot" style="display:none;"></div>
         </div>
         <div class="avatar-btn" id="tb-avatar" onclick="showView('character')">AR</div>
+        <button class="btn btn-ghost btn-sm" id="tb-logout" style="font-size:11.5px;" onclick="logout()" title="Sign out of this account">Sign Out</button>
       </div>
     </header>
 
@@ -2383,24 +2418,116 @@ if(awakSigil) awakSigil.innerHTML = makeSigilSVG(60);
 /* ================================================================
    8. BACKEND API CLIENT & STATE MANAGEMENT
    ================================================================ */
-const API_BASE = window.location.origin.includes(':4000') || window.location.origin.includes(':3000') 
-  ? '/api' 
-  : 'http://localhost:4000/api';
+// Served by the Codex backend (npm start) -> same origin, so no CORS.
+// Opened straight off the filesystem -> reach for a local dev server.
+const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:4000/api' : '/api';
 
+class ApiError extends Error {
+  constructor(message, status){ super(message); this.name = 'ApiError'; this.status = status; }
+}
+class OfflineError extends Error {
+  constructor(){
+    super('Cannot reach the Codex server. Start it with: cd codex-backend && npm start');
+    this.name = 'OfflineError';
+  }
+}
+
+// localStorage throws in private-mode browsers, so never let it break a render.
+function getToken(){ try { return localStorage.getItem('codex_token'); } catch { return null; } }
+function setToken(token){
+  try {
+    if (token) localStorage.setItem('codex_token', token);
+    else localStorage.removeItem('codex_token');
+  } catch { /* nothing to do; the session just will not survive a reload */ }
+}
+
+/* apiRequest is the honest one: it throws, with no side effects, so callers
+   that must not continue on failure (log in, sign up, restore a session) can
+   actually stop and say why. apiFetch below is the forgiving wrapper used by
+   the fire-and-forget calls. */
+async function apiRequest(path, options = {}) {
+  const token = getToken();
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    throw new OfflineError();
+  }
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError((body && body.error) || res.statusText || `Request failed (${res.status})`, res.status);
+  }
+
+  setOffline(false);
+  if (res.status === 204) return null;
+  return res.json().catch(() => null);
+}
+
+/* Keeps the null-on-failure contract the rest of the app was written against,
+   but a failure is now visible to the user instead of only reaching the
+   console. Silently pretending a save worked is how this app used to look
+   perfectly healthy while storing nothing. */
+let lastApiErrorAt = 0;
 async function apiFetch(path, options = {}) {
   try {
-    const token = localStorage.getItem('codex_token');
-    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(err.error || 'Request failed');
-    }
-    return await res.json();
+    return await apiRequest(path, options);
   } catch (e) {
-    console.warn(`[Codex API Fallback] ${path}:`, e.message);
+    console.warn(`[Codex API] ${path}: ${e.message}`);
+    if (e instanceof OfflineError) {
+      setOffline(true);
+    } else if (e.status === 401) {
+      handleSessionExpired();
+      return null;
+    }
+    // One toast per 6s: a burst of failed calls should not bury the screen.
+    if (Date.now() - lastApiErrorAt > 6000) {
+      lastApiErrorAt = Date.now();
+      triggerToast(e instanceof OfflineError
+        ? '⚠ Offline — your changes are not being saved.'
+        : `⚠ ${e.message}`);
+    }
     return null;
+  }
+}
+
+function setOffline(isOffline){
+  const banner = document.getElementById('offline-banner');
+  if (banner) banner.hidden = !isOffline;
+}
+
+function handleSessionExpired(){
+  setToken(null);
+  triggerToast('Your session expired. Please log in again.');
+  showView('login');
+}
+
+function logout(){
+  setToken(null);
+  // A full reload is the honest reset for a single-file app like this one: it
+  // guarantees nothing of the previous user survives in memory.
+  location.reload();
+}
+
+async function restoreSession(){
+  if (!getToken()) return false;
+  try {
+    const res = await apiRequest('/auth/me');
+    if (!res || !res.user) return false;
+    applyUserData(res.user);
+    await goApp();
+    triggerToast(`✦ Welcome back, ${state.name}.`);
+    return true;
+  } catch (e) {
+    if (e.status === 401) {
+      setToken(null); // stale or expired token: fall through to the landing page
+    } else {
+      triggerToast(`⚠ ${e.message}`);
+    }
+    return false;
   }
 }
 
@@ -2632,25 +2759,72 @@ function showView(name){
   if(pageKey==='bazaar') renderBazaar();
 }
 
-async function submitLogin(){
-  const email = (document.getElementById('li-email-2')?.value || document.getElementById('li-email')?.value || 'hero@codex.app').trim();
-  const password = (document.getElementById('li-pass-2')?.value || document.getElementById('li-pass')?.value || 'hero123').trim();
-  
-  if(email.toLowerCase() === 'hero@codex.app'){
-    loadDemoAriaState();
-  }
+// The login form exists twice (inline on the landing page and on its own
+// view), so an error is written to both boxes and the user stays where they
+// are instead of being bounced to the other copy with empty fields.
+const AUTH_ERROR_BOXES = { login: ['landing-error', 'login-error'], signup: ['signup-error'] };
 
-  const res = await apiFetch('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password })
+function showAuthError(which, message){
+  (AUTH_ERROR_BOXES[which] || []).forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.textContent = message || '';
+    box.hidden = !message;
   });
+}
 
-  if (res && res.token) {
-    localStorage.setItem('codex_token', res.token);
-    if (res.user) applyUserData(res.user);
-    triggerToast(`✦ Logged in successfully. Welcome, ${state.name}!`);
+// Both copies of the login form get disabled, so a slow request cannot be
+// double-submitted from the landing page and the login view at once.
+const AUTH_BUSY_VIEWS = { login: ['landing', 'login'], signup: ['signup', 'onboard-novice'] };
+
+function setAuthBusy(which, busy){
+  (AUTH_BUSY_VIEWS[which] || []).forEach(view => {
+    document.querySelectorAll(`#view-${view} button[type="submit"]`).forEach(btn => {
+      btn.disabled = busy;
+      btn.style.opacity = busy ? '0.6' : '';
+    });
+  });
+}
+
+async function submitLogin(){
+  const email = (document.getElementById('li-email-2')?.value || document.getElementById('li-email')?.value || '').trim();
+  const password = (document.getElementById('li-pass-2')?.value || document.getElementById('li-pass')?.value || '').trim();
+
+  if (!email || !password) {
+    showAuthError('login', 'Enter your email and password.');
+    return;
   }
-  goApp();
+
+  showAuthError('login', '');
+  setAuthBusy('login', true);
+  try {
+    const res = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+
+    setToken(res.token);
+    // The demo account carries a populated sample journey; a real account must
+    // never be overwritten with it.
+    if (email.toLowerCase() === 'hero@codex.app') loadDemoAriaState();
+    if (res.user) applyUserData(res.user);
+
+    triggerToast(`✦ Logged in. Welcome, ${state.name}!`);
+    await goApp();
+  } catch (e) {
+    // Stay put and say what went wrong. This used to fall through to goApp(),
+    // so a wrong password still got you into the app.
+    showAuthError('login', e.message);
+  } finally {
+    setAuthBusy('login', false);
+  }
+}
+
+function loginAsDemo(){
+  const demo = { email: 'hero@codex.app', password: 'hero123' };
+  ['li-email', 'li-email-2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = demo.email; });
+  ['li-pass', 'li-pass-2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = demo.password; });
+  submitLogin();
 }
 
 function applyUserData(u){
@@ -2683,9 +2857,40 @@ async function goApp(){
 }
 
 async function finishNoviceInitiation(){
-  const nm = document.getElementById('su-name').value.trim() || 'Alex Rivera';
-  const em = document.getElementById('su-email').value.trim() || `novice_${Date.now()}@university.edu`;
-  const pw = document.getElementById('su-pass').value.trim() || 'novice123';
+  const nm = document.getElementById('su-name').value.trim();
+  const em = document.getElementById('su-email').value.trim();
+  const pw = document.getElementById('su-pass').value.trim();
+
+  // These used to fall back to 'Alex Rivera' / a generated address /
+  // 'novice123', which quietly created junk accounts nobody could log back in
+  // to. An incomplete form now goes back to the form.
+  if (!nm || !em || !pw) {
+    showAuthError('signup', 'Fill in your name, email and password before continuing.');
+    showView('signup');
+    return;
+  }
+  if (pw.length < 6) {
+    showAuthError('signup', 'Your password needs at least 6 characters.');
+    showView('signup');
+    return;
+  }
+
+  // Register first: if the server rejects this (email taken, server down),
+  // there is no account, so entering the app would be a lie.
+  let regRes;
+  try {
+    regRes = await apiRequest('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name: nm, email: em, password: pw })
+    });
+  } catch (e) {
+    showAuthError('signup', e.message);
+    showView('signup');
+    return;
+  }
+
+  setToken(regRes.token);
+  showAuthError('signup', '');
 
   state.name = nm;
   state.level = 1;
@@ -2703,13 +2908,7 @@ async function finishNoviceInitiation(){
   state.courses = [];
   state.milestones = [];
 
-  const regRes = await apiFetch('/auth/register', {
-    method: 'POST',
-    body: JSON.stringify({ name: nm, email: em, password: pw })
-  });
-  if (regRes && regRes.token) {
-    localStorage.setItem('codex_token', regRes.token);
-  }
+  if (regRes.user) applyUserData(regRes.user);
 
   renderTopbar();
   showView('dashboard');
@@ -2722,9 +2921,16 @@ async function finishNoviceInitiation(){
    ================================================================ */
 function triggerToast(msg){
   const container = document.getElementById('toast-container');
+  if (!container) return;
   const t = document.createElement('div');
   t.className = 'toast';
-  t.innerHTML = `<span>✦</span> <div>${msg}</div>`;
+  // textContent, not innerHTML: these messages carry user-chosen names and
+  // server error strings, so interpolating them as markup is an XSS hole.
+  const sigil = document.createElement('span');
+  sigil.textContent = '✦';
+  const body = document.createElement('div');
+  body.textContent = msg;
+  t.append(sigil, body);
   container.appendChild(t);
   setTimeout(()=>{
     t.style.opacity = '0';
@@ -4042,6 +4248,11 @@ renderTopbar();
 initDatePicker('nb', new Date(Date.now() + 7*24*60*60*1000));
 initDatePicker('cal', new Date());
 initDatePicker('mq', new Date(Date.now() + 14*24*60*60*1000));
+
+/* A stored token used to be written and then never read, so every reload
+   dumped a logged-in user back onto the landing page. Pick the session up
+   where it left off instead. */
+restoreSession();
 
 let lastActiveCalendarDay = new Date().toISOString().slice(0, 10);
 function checkMidnightRollover(){
